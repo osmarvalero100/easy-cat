@@ -38,6 +38,7 @@ export interface Product {
   colors: ProductColor[];
   includes?: string[];
   image: string;
+  images?: string[];
   burnTimeHours?: number;
   waxType?: string;
   isSeasonalSpecial?: boolean;
@@ -217,4 +218,22 @@ export interface UserAISettings {
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/**
+ * Returns a normalized array of image URLs for a product.
+ * Falls back to [product.image] if images array is not provided.
+ */
+export function getProductImages(product: Partial<Product> | null | undefined): string[] {
+  if (!product) return [];
+  if (Array.isArray(product.images) && product.images.length > 0) {
+    const valid = product.images.filter(
+      (img): img is string => typeof img === 'string' && img.trim().length > 0
+    );
+    if (valid.length > 0) return valid;
+  }
+  if (product.image && typeof product.image === 'string' && product.image.trim().length > 0) {
+    return [product.image];
+  }
+  return [];
 }

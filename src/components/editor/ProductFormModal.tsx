@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Product, CandleColor, ProductGroup } from '../../types/catalog';
 import { VisualDimensionIndicator } from '../preview/VisualDimensionIndicator';
+import { ProductImageModal } from '../preview/ProductImageModal';
 import {
   X,
   Upload,
@@ -18,6 +19,11 @@ import {
   BadgePercent,
   Globe,
   Pause,
+  Star,
+  Maximize2,
+  ChevronLeft,
+  ChevronRight,
+  Link2,
 } from 'lucide-react';
 
 export interface DiscountScopeAction {
@@ -108,6 +114,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     product
       ? {
           ...product,
+          images: Array.isArray(product.images) && product.images.length > 0
+            ? product.images
+            : (product.image ? [product.image] : [SAMPLE_GALLERY_IMAGES[0].url]),
           isSoldOut: Boolean(product.isSoldOut),
           isPaused: Boolean(product.isPaused),
           includes: product.includes || [],
@@ -126,6 +135,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           colors: [],
           includes: [],
           image: SAMPLE_GALLERY_IMAGES[0].url,
+          images: [SAMPLE_GALLERY_IMAGES[0].url],
           burnTimeHours: undefined,
           waxType: undefined,
           isSeasonalSpecial: false,
@@ -152,8 +162,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setDiscountScope('single');
 
     if (product) {
+      const initImgs = Array.isArray(product.images) && product.images.length > 0
+        ? product.images
+        : (product.image ? [product.image] : [SAMPLE_GALLERY_IMAGES[0].url]);
       setFormData({
         ...product,
+        images: initImgs,
+        image: initImgs[0] || product.image || '',
         isSoldOut: Boolean(product.isSoldOut),
         isPaused: Boolean(product.isPaused),
         price: hasInitDiscount ? product.price : regPrice,
@@ -174,6 +189,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         colors: [],
         includes: [],
         image: SAMPLE_GALLERY_IMAGES[0].url,
+        images: [SAMPLE_GALLERY_IMAGES[0].url],
         burnTimeHours: undefined,
         waxType: undefined,
         isSeasonalSpecial: false,
@@ -278,59 +294,171 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   };
 
   const [showGallery, setShowGallery] = useState(false);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [previewModalIndex, setPreviewModalIndex] = useState(0);
+  const [showUrlInput, setShowUrlInput] = useState(false);
+  const [imageUrlInput, setImageUrlInput] = useState('');
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const currentImagesList = Array.isArray(formData.images) && formData.images.length > 0
+    ? formData.images
+    : (formData.image ? [formData.image] : []);
 
-    const reader = new FileReader();
-    reader.onload = (uploadEvent) => {
-      const result = uploadEvent.target?.result as string;
-      if (!result) return;
+  const handleImagesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-      const img = new Image();
-      img.onload = () => {
-        const MAX_DIM = 1200;
-        let width = img.width;
-        let height = img.height;
+    const fileList = Array.from(files);
+    setIsUploadingImages(true);
 
-        if (width > MAX_DIM || height > MAX_DIM) {
-          if (width > height) {
-            height = Math.round((height * MAX_DIM) / width);
-            width = MAX_DIM;
-          } else {
-            width = Math.round((width * MAX_DIM) / height);
-            height = MAX_DIM;
-          }
+    try {
+      const processed: string[] = [];
+
+      for (const file of fileList) {
+        const dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (uploadEvent) => {
+            const result = uploadEvent.target?.result as string;
+            if (!result) return resolve('');
+
+            const img = new Image();
+            img.onload = () => {
+              const MAX_DIM = 1200;
+              let width = img.width;
+              let height = img.height;
+
+              if (width > MAX_DIM || height > MAX_DIM) {
+                if (width > height) {
+                  height = Math.round((height * MAX_DIM) / width);
+                  width = MAX_DIM;
+                } else {
+                  width = Math.round((width * MAX_DIM) / height);
+                  height = MAX_DIM;
+                }
+              }
+
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(img, 0, 0, width, height);
+                resolve(canvas.toDataURL('image/jpeg', 0.85));
+              } else {
+                resolve(result);
+              }
+            };
+            img.onerror = () => resolve(result);
+            img.src = result;
+          };
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(file);
+        });
+
+        if (dataUrl) {
+          processed.push(dataUrl);
         }
+      }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          setFormData((prev) => ({
+      if (processed.length > 0) {
+        setFormData((prev) => {
+          const existing = Array.isArray(prev.images) && prev.images.length > 0
+            ? prev.images
+            : (prev.image ? [prev.image] : []);
+          const updated = [...existing, ...processed];
+          return {
             ...prev,
-            image: compressedDataUrl,
-          }));
-        } else {
-          setFormData((prev) => ({
-            ...prev,
-            image: result,
-          }));
-        }
+            images: updated,
+            image: updated[0] || '',
+          };
+        });
+      }
+    } finally {
+      setIsUploadingImages(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSetPrimaryImage = (index: number) => {
+    setFormData((prev) => {
+      const existing = Array.isArray(prev.images) && prev.images.length > 0
+        ? [...prev.images]
+        : (prev.image ? [prev.image] : []);
+      if (index <= 0 || index >= existing.length) return prev;
+      const [chosen] = existing.splice(index, 1);
+      existing.unshift(chosen);
+      return {
+        ...prev,
+        images: existing,
+        image: existing[0] || '',
       };
-      img.onerror = () => {
-        setFormData((prev) => ({
-          ...prev,
-          image: result,
-        }));
+    });
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setFormData((prev) => {
+      const existing = Array.isArray(prev.images) && prev.images.length > 0
+        ? [...prev.images]
+        : (prev.image ? [prev.image] : []);
+      const updated = existing.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        images: updated,
+        image: updated[0] || '',
       };
-      img.src = result;
-    };
-    reader.readAsDataURL(file);
+    });
+  };
+
+  const handleMoveImage = (fromIdx: number, toIdx: number) => {
+    setFormData((prev) => {
+      const existing = Array.isArray(prev.images) && prev.images.length > 0
+        ? [...prev.images]
+        : (prev.image ? [prev.image] : []);
+      if (fromIdx < 0 || fromIdx >= existing.length || toIdx < 0 || toIdx >= existing.length) {
+        return prev;
+      }
+      const item = existing[fromIdx];
+      existing.splice(fromIdx, 1);
+      existing.splice(toIdx, 0, item);
+      return {
+        ...prev,
+        images: existing,
+        image: existing[0] || '',
+      };
+    });
+  };
+
+  const handleAddUrlImage = () => {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    setFormData((prev) => {
+      const existing = Array.isArray(prev.images) && prev.images.length > 0
+        ? [...prev.images]
+        : (prev.image ? [prev.image] : []);
+      const updated = [...existing, trimmed];
+      return {
+        ...prev,
+        images: updated,
+        image: updated[0] || '',
+      };
+    });
+    setImageUrlInput('');
+    setShowUrlInput(false);
+  };
+
+  const handleAddSampleImage = (url: string) => {
+    setFormData((prev) => {
+      const existing = Array.isArray(prev.images) && prev.images.length > 0
+        ? [...prev.images]
+        : (prev.image ? [prev.image] : []);
+      const updated = [...existing, url];
+      return {
+        ...prev,
+        images: updated,
+        image: updated[0] || '',
+      };
+    });
+    setShowGallery(false);
   };
 
   const handleAddFragrance = (fragranceToAdd?: string) => {
@@ -396,8 +524,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     const finalOriginalPrice = hasDiscount && regularPrice > discountedPrice ? Math.max(0, regularPrice) : undefined;
     const finalDiscountLabel = hasDiscount && discountLabel.trim() ? discountLabel.trim() : undefined;
 
+    const rawImages = Array.isArray(formData.images) && formData.images.length > 0
+      ? formData.images.filter((img) => typeof img === 'string' && img.trim().length > 0)
+      : (formData.image ? [formData.image] : []);
+    const primaryImage = rawImages[0] || formData.image || '';
+
     const sanitizedProduct: Product = {
       ...formData,
+      image: primaryImage,
+      images: rawImages,
       name: formData.name.trim(),
       sku: (formData.sku || '').trim(),
       price: finalSellingPrice,
@@ -1120,72 +1255,239 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </div>
           </div>
 
-          {/* Image Upload & Unsplash Previews */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-              Fotografía del Producto *
-            </label>
-            <div className="flex items-center gap-4">
-              <div className="relative w-24 h-24 rounded-lg border-2 border-stone-200 overflow-hidden bg-stone-100 flex-shrink-0">
-                <img
-                  src={formData.image}
-                  alt="Preview"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-
-              <div className="space-y-2 flex-1">
-                <div className="flex items-center gap-2">
-                  <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 bg-stone-800 text-white rounded-lg text-xs font-medium hover:bg-black transition-colors">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Subir Foto</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      className="hidden"
-                    />
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowGallery(!showGallery)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-stone-300 rounded-lg text-xs font-medium text-stone-700 hover:bg-stone-50 transition-colors"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5 text-stone-500" />
-                    <span>{showGallery ? 'Ocultar Galería' : 'Elegir de Galería Muestra'}</span>
-                  </button>
-                </div>
-                <p className="text-[11px] text-stone-500">
-                  Sube una foto de alta calidad (JPG, PNG). Se optimizará y comprimirá automáticamente para el catálogo.
+          {/* Multi-Image Upload & Gallery Manager */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700">
+                  Fotografías del Producto *
+                </label>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  Sube múltiples fotografías (ángulos, detalles, empaque). La primera foto será la portada principal.
                 </p>
               </div>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-semibold border border-stone-200">
+                {currentImagesList.length} {currentImagesList.length === 1 ? 'foto' : 'fotos'}
+              </span>
             </div>
+
+            {/* Thumbnails Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+              {currentImagesList.map((imgUrl, idx) => (
+                <div
+                  key={idx}
+                  className={`group/thumb relative aspect-square rounded-xl overflow-hidden border-2 bg-stone-100 transition-all ${
+                    idx === 0
+                      ? 'border-amber-500 shadow-xs ring-2 ring-amber-500/20'
+                      : 'border-stone-200 hover:border-stone-400'
+                  }`}
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`Foto ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+
+                  {/* Primary Badge */}
+                  {idx === 0 ? (
+                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-amber-500 text-white shadow-xs flex items-center gap-1 z-10">
+                      <Star className="w-2.5 h-2.5 fill-current" />
+                      Portada
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleSetPrimaryImage(idx)}
+                      className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-semibold bg-black/60 hover:bg-black/90 text-white opacity-0 group-hover/thumb:opacity-100 transition-opacity z-10 flex items-center gap-1 cursor-pointer"
+                      title="Establecer como fotografía principal"
+                    >
+                      <Star className="w-2.5 h-2.5" />
+                      Principal
+                    </button>
+                  )}
+
+                  {/* Hover Actions Toolbar */}
+                  <div className="absolute inset-x-0 bottom-0 p-1 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between opacity-0 group-hover/thumb:opacity-100 transition-opacity z-10">
+                    <div className="flex items-center gap-0.5">
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleMoveImage(idx, idx - 1)}
+                          className="p-1 rounded hover:bg-white/20 text-white transition cursor-pointer"
+                          title="Mover a la izquierda"
+                        >
+                          <ChevronLeft className="w-3 h-3" />
+                        </button>
+                      )}
+                      {idx < currentImagesList.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleMoveImage(idx, idx + 1)}
+                          className="p-1 rounded hover:bg-white/20 text-white transition cursor-pointer"
+                          title="Mover a la derecha"
+                        >
+                          <ChevronRight className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewModalIndex(idx);
+                          setPreviewModalOpen(true);
+                        }}
+                        className="p-1 rounded hover:bg-white/20 text-stone-200 hover:text-white transition cursor-pointer"
+                        title="Ver ampliada"
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(idx)}
+                        className="p-1 rounded hover:bg-rose-600/80 text-rose-200 hover:text-white transition cursor-pointer"
+                        title="Eliminar esta foto"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {/* Add Photo Card Trigger */}
+              <label className="cursor-pointer relative aspect-square rounded-xl border-2 border-dashed border-stone-300 hover:border-emerald-600 bg-stone-50 hover:bg-emerald-50/40 flex flex-col items-center justify-center gap-1.5 p-2 text-center transition-all group">
+                <div className="p-2 rounded-full bg-white shadow-2xs group-hover:scale-110 transition-transform">
+                  <Upload className="w-4 h-4 text-stone-600 group-hover:text-emerald-700" />
+                </div>
+                <span className="text-[11px] font-bold text-stone-700 group-hover:text-emerald-900">
+                  + Subir Fotos
+                </span>
+                <span className="text-[9px] text-stone-400 leading-tight">
+                  Puedes seleccionar varias a la vez
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={handleImagesUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {/* Action Buttons Toolbar */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-800 text-white rounded-lg text-xs font-semibold hover:bg-black transition-colors">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Subir Fotos de Archivo</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={handleImagesUpload}
+                  className="hidden"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setShowGallery(!showGallery)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-stone-300 rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-stone-500" />
+                <span>{showGallery ? 'Ocultar Galería Muestra' : 'Elegir de Galería Muestra'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowUrlInput(!showUrlInput)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-stone-300 rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+              >
+                <Link2 className="w-3.5 h-3.5 text-stone-500" />
+                <span>Pegar Enlace / URL</span>
+              </button>
+
+              {currentImagesList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewModalIndex(0);
+                    setPreviewModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer ml-auto"
+                >
+                  <Maximize2 className="w-3.5 h-3.5 text-stone-600" />
+                  <span>Probar Modal Ampliado</span>
+                </button>
+              )}
+
+              {isUploadingImages && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 font-medium">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                  Optimizando fotografías...
+                </span>
+              )}
+            </div>
+
+            {/* URL Input Dropdown */}
+            {showUrlInput && (
+              <div className="p-3 bg-stone-50 border border-stone-200 rounded-xl flex items-center gap-2">
+                <input
+                  type="url"
+                  placeholder="https://ejemplo.com/foto-producto.jpg"
+                  value={imageUrlInput}
+                  onChange={(e) => setImageUrlInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddUrlImage();
+                    }
+                  }}
+                  className="flex-1 px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddUrlImage}
+                  disabled={!imageUrlInput.trim()}
+                  className="px-3 py-1.5 bg-stone-800 hover:bg-stone-900 disabled:opacity-40 text-white rounded-lg text-xs font-bold transition cursor-pointer"
+                >
+                  Agregar Foto
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowUrlInput(false)}
+                  className="px-2.5 py-1.5 text-xs text-stone-600 hover:text-stone-900 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
 
             {/* Gallery Picker */}
             {showGallery && (
-              <div className="mt-3 p-3 bg-stone-50 border rounded-xl space-y-2">
+              <div className="p-3 bg-stone-50 border rounded-xl space-y-2">
                 <p className="text-xs font-semibold text-stone-600">
-                  Selecciona una imagen de estudio profesional:
+                  Haz clic en cualquier imagen de estudio profesional para añadirla al producto:
                 </p>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {SAMPLE_GALLERY_IMAGES.map((sample, idx) => (
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => {
-                        setFormData({ ...formData, image: sample.url });
-                        setShowGallery(false);
-                      }}
-                      className="group relative aspect-square rounded-lg overflow-hidden border border-stone-200 hover:border-emerald-600 transition-all text-left"
+                      onClick={() => handleAddSampleImage(sample.url)}
+                      className="group relative aspect-square rounded-lg overflow-hidden border border-stone-200 hover:border-emerald-600 transition-all text-left cursor-pointer"
                     >
                       <img
                         src={sample.url}
                         alt={sample.label}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />
-                      <span className="absolute inset-x-0 bottom-0 bg-black/60 text-[9px] text-white p-1 truncate">
-                        {sample.label}
+                      <span className="absolute inset-x-0 bottom-0 bg-black/60 text-[9px] text-white p-1 truncate flex items-center justify-between">
+                        <span className="truncate">{sample.label}</span>
+                        <Plus className="w-3 h-3 shrink-0 ml-1" />
                       </span>
                     </button>
                   ))}
@@ -1400,6 +1702,22 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             {product ? 'Guardar Cambios' : 'Agregar Producto al Catálogo'}
           </button>
         </div>
+        {/* Image Zoom / Lightbox Modal for testing */}
+        {previewModalOpen && (
+          <ProductImageModal
+            isOpen={previewModalOpen}
+            onClose={() => setPreviewModalOpen(false)}
+            productName={formData.name || 'Vista Previa de Fotografías'}
+            productSku={formData.sku}
+            productPrice={
+              formData.price
+                ? `${currencySymbol}${formData.price.toLocaleString('es-CO')}`
+                : undefined
+            }
+            images={currentImagesList}
+            initialIndex={previewModalIndex}
+          />
+        )}
       </div>
     </div>,
     document.body

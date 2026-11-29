@@ -159,6 +159,7 @@ export async function initDatabase(): Promise<void> {
         height_cm DECIMAL(5, 2) DEFAULT 0.00,
         width_cm DECIMAL(5, 2) DEFAULT 0.00,
         image LONGTEXT,
+        images JSON NULL,
         burn_time_hours INT NULL,
         wax_type VARCHAR(100) DEFAULT '',
         is_seasonal_special TINYINT(1) DEFAULT 0,
@@ -233,6 +234,18 @@ export async function initDatabase(): Promise<void> {
       }
     } catch (migErr) {
       console.warn('Could not check or alter is_paused column in products:', migErr);
+    }
+
+    // Ensure images column exists in existing products table
+    try {
+      const [cols] = await pool.query<mysql.RowDataPacket[]>(
+        "SHOW COLUMNS FROM products LIKE 'images'"
+      );
+      if (cols.length === 0) {
+        await pool.query("ALTER TABLE products ADD COLUMN images JSON NULL AFTER image");
+      }
+    } catch (migErr) {
+      console.warn('Could not check or alter images column in products:', migErr);
     }
 
     // 6. User AI Settings table (BYOK - Bring Your Own Key)
@@ -613,6 +626,9 @@ export async function getCatalogByIdOrSlug(idOrSlug: string, userId?: number): P
       colors: typeof p.colors === 'string' ? JSON.parse(p.colors) : p.colors || [],
       includes: typeof p.includes === 'string' ? JSON.parse(p.includes) : p.includes || [],
       image: p.image || '',
+      images: p.images
+        ? (typeof p.images === 'string' ? JSON.parse(p.images) : p.images)
+        : (p.image ? [p.image] : []),
       burnTimeHours: p.burn_time_hours ? Number(p.burn_time_hours) : undefined,
       waxType: p.wax_type || undefined,
       isSeasonalSpecial: Boolean(p.is_seasonal_special),
@@ -782,6 +798,10 @@ export async function saveCatalog(catalog: Catalog, userId: number): Promise<Cat
         const isSeasonalSpecial = Boolean(p.isSeasonalSpecial);
         const isSoldOut = Boolean(p.isSoldOut);
         const isPaused = Boolean(p.isPaused);
+        const rawImages = Array.isArray(p.images) && p.images.length > 0
+          ? p.images.filter((img): img is string => typeof img === 'string' && img.trim().length > 0)
+          : (p.image ? [p.image] : []);
+        const primaryImage = rawImages[0] || p.image || '';
 
         savedProducts.push({
           ...p,
@@ -792,6 +812,8 @@ export async function saveCatalog(catalog: Catalog, userId: number): Promise<Cat
           discountLabel: discountLabel ?? undefined,
           heightCm,
           widthCm,
+          image: primaryImage,
+          images: rawImages,
           burnTimeHours: burnTimeHours ?? undefined,
           waxType: waxType || undefined,
           isSeasonalSpecial,
@@ -812,7 +834,8 @@ export async function saveCatalog(catalog: Catalog, userId: number): Promise<Cat
           p.description || '',
           heightCm,
           widthCm,
-          p.image || '',
+          primaryImage,
+          rawImages.length > 0 ? JSON.stringify(rawImages) : null,
           burnTimeHours,
           waxType,
           isSeasonalSpecial ? 1 : 0,
@@ -829,7 +852,7 @@ export async function saveCatalog(catalog: Catalog, userId: number): Promise<Cat
       await conn.query(
         `INSERT INTO products (
           id, catalog_id, group_id, name, sku, price, original_price, currency, description,
-          height_cm, width_cm, image, burn_time_hours, wax_type,
+          height_cm, width_cm, image, images, burn_time_hours, wax_type,
           is_seasonal_special, discount_label, is_sold_out, is_paused, sort_order, fragrances, colors, includes
         ) VALUES ?`,
         [productValues]

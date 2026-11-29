@@ -9,6 +9,7 @@ import { VisualDimensionIndicator } from '../../../components/preview/VisualDime
 import { FragranceBadgeList } from '../../../components/preview/FragranceBadgeList';
 import { ColorSwatchList } from '../../../components/preview/ColorSwatchList';
 import { IncludesBadgeList } from '../../../components/preview/IncludesBadgeList';
+import { ProductImageCarousel } from '../../../components/preview/ProductImageCarousel';
 import { PdfExportModal } from '../../../components/shared/PdfExportModal';
 import { MessageCircle, FileDown, Search, Grid, BookOpen, Clock, Globe, SlidersHorizontal, Loader2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
@@ -475,43 +476,12 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                             key={product.id}
                             className="group flex flex-col bg-white rounded-xl border border-stone-200 p-4 shadow-2xs hover:shadow-lg transition-all"
                           >
-                            {/* Image */}
-                            <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-stone-100 mb-3 border border-stone-100">
-                              <img
-                                src={product.image}
-                                alt={product.name}
-                                className={`w-full h-full object-cover group-hover:scale-103 transition-transform duration-500 ${
-                                  product.isSoldOut ? 'opacity-80 grayscale-20' : ''
-                                }`}
-                              />
-                              {product.isSoldOut && (
-                                <>
-                                  <div className="absolute inset-0 bg-stone-900/20 pointer-events-none" />
-                                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-stone-900/95 text-white shadow-md z-20 flex items-center gap-1.5 backdrop-blur-xs border border-white/20">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                                    Agotado
-                                  </span>
-                                </>
-                              )}
-                              {product.originalPrice && product.originalPrice > product.price && !product.isSoldOut && (
-                                <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-600 text-white shadow-md z-10">
-                                  {product.discountLabel || `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF`}
-                                </span>
-                              )}
-                              {product.originalPrice && product.originalPrice > product.price && product.isSoldOut && (
-                                <span className="absolute top-10 left-2.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-rose-600/90 text-white shadow-md z-10">
-                                  {product.discountLabel || `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF`}
-                                </span>
-                              )}
-                              {product.isSeasonalSpecial && (
-                                <span
-                                  className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white shadow-xs z-10"
-                                  style={{ backgroundColor: catalog.theme.palette.primary }}
-                                >
-                                  Edición Especial
-                                </span>
-                              )}
-                            </div>
+                            {/* Product Image Carousel with Multi-Image & Lightbox Zoom */}
+                            <ProductImageCarousel
+                              product={product}
+                              paletteBorder="transparent"
+                              className="mb-3"
+                            />
 
                             {/* Info */}
                             <div className="flex flex-col gap-1 mb-2">

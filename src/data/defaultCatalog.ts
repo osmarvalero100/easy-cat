@@ -22,6 +22,11 @@ export const SAMPLE_CANDLES: Record<string, Product[]> = {
       ],
       includes: ['Caja de regalo festiva', 'Tarjeta dedicatoria', 'Funda protectora'],
       image: 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?auto=format&fit=crop&w=800&q=80',
+      images: [
+        'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80',
+      ],
       isSeasonalSpecial: true,
       groupId: 'group-nav-1',
     },
@@ -41,6 +46,10 @@ export const SAMPLE_CANDLES: Record<string, Product[]> = {
       ],
       includes: ['Caja rígida de presentación', 'Tarjeta de autor'],
       image: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80',
+      images: [
+        'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
+      ],
       isSeasonalSpecial: false,
       groupId: 'group-nav-1',
     },

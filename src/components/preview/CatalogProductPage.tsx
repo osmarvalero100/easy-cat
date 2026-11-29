@@ -4,6 +4,7 @@ import { VisualDimensionIndicator } from './VisualDimensionIndicator';
 import { FragranceBadgeList } from './FragranceBadgeList';
 import { ColorSwatchList } from './ColorSwatchList';
 import { IncludesBadgeList } from './IncludesBadgeList';
+import { ProductImageCarousel } from './ProductImageCarousel';
 import { MessageCircle, Clock, Sparkles, Edit2, Check } from 'lucide-react';
 
 interface CatalogProductPageProps {
@@ -200,58 +201,13 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               backgroundColor: palette.cardBackground,
             }}
           >
-            {/* Product Image */}
-            <div
-              className="product-card-img-container relative aspect-square w-full h-[180px] sm:h-[200px] md:h-[220px] overflow-hidden rounded-md md:rounded-sm bg-stone-100 mb-3 border shrink-0"
-              style={{ borderColor: palette.border }}
-            >
-              <img
-                src={
-                  product.image ||
-                  'https://images.unsplash.com/photo-1570823635306-250abb06d4b3?auto=format&fit=crop&w=600&q=80'
-                }
-                alt={product.name}
-                crossOrigin="anonymous"
-                className={`w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-500 ${
-                  product.isSoldOut ? 'opacity-80 grayscale-20' : ''
-                }`}
-              />
-
-              {/* Sold out overlay & badge */}
-              {product.isSoldOut && (
-                <>
-                  <div className="absolute inset-0 bg-stone-900/20 pointer-events-none" />
-                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-stone-900/95 text-white shadow-md z-20 flex items-center gap-1.5 backdrop-blur-xs border border-white/20">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                    Agotado
-                  </span>
-                </>
-              )}
-
-              {/* Discount / Promotional Badge */}
-              {product.originalPrice && product.originalPrice > product.price && !product.isSoldOut && (
-                <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-600 text-white shadow-md z-10">
-                  {product.discountLabel || `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF`}
-                </span>
-              )}
-              {product.originalPrice && product.originalPrice > product.price && product.isSoldOut && (
-                <span className="absolute top-10 left-2.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-rose-600/90 text-white shadow-md z-10">
-                  {product.discountLabel || `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF`}
-                </span>
-              )}
-
-              {product.isSeasonalSpecial && (
-                <span
-                  className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-xs z-10"
-                  style={{
-                    backgroundColor: palette.primary,
-                    color: '#FFFFFF',
-                  }}
-                >
-                  Edición Especial
-                </span>
-              )}
-            </div>
+            {/* Product Image Carousel with Multi-Image & Lightbox Zoom */}
+            <ProductImageCarousel
+              product={product}
+              paletteBorder={palette.border}
+              isPrintMode={isPrintMode}
+              className="h-[180px] sm:h-[200px] md:h-[220px] mb-3"
+            />
 
             {/* Title & SKU & Price */}
             <div className="flex flex-col gap-1 mb-2">
