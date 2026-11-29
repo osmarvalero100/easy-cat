@@ -11,7 +11,7 @@ import { ColorSwatchList } from '../../../components/preview/ColorSwatchList';
 import { IncludesBadgeList } from '../../../components/preview/IncludesBadgeList';
 import { ProductImageCarousel } from '../../../components/preview/ProductImageCarousel';
 import { PdfExportModal } from '../../../components/shared/PdfExportModal';
-import { MessageCircle, FileDown, Search, Grid, BookOpen, Clock, Globe, SlidersHorizontal, Loader2 } from 'lucide-react';
+import { MessageCircle, Search, Grid, BookOpen, Clock, Globe, SlidersHorizontal, Loader2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { getGroupedProducts, normalizeProductGroups } from '../../../lib/catalogGroups';
 
@@ -260,7 +260,8 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
               </button>
             </div>
 
-            {/* PDF Export Button */}
+            {/* PDF Export Button - Ocultado a solicitud del usuario */}
+            {/*
             <button
               type="button"
               onClick={() => setIsPdfModalOpen(true)}
@@ -269,6 +270,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
               <FileDown className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Descargar PDF</span>
             </button>
+            */}
 
             {/* Optional Website Link */}
             {catalog.contact.website?.trim() && (

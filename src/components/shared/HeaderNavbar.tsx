@@ -1,7 +1,6 @@
 import React from 'react';
 import { Catalog, Project, hasCustomLogo, getBrandInitials } from '../../types/catalog';
 import {
-  FileDown,
   Share2,
   ExternalLink,
   Save,
@@ -22,7 +21,7 @@ interface HeaderNavbarProps {
   currentProject: Project | null;
   user?: { email: string; name?: string } | null;
   onLogout?: () => void;
-  onOpenPdfModal: () => void;
+  onOpenPdfModal?: () => void;
   onOpenShareModal: () => void;
   onSave: () => void;
   onOpenCatalogManager: () => void;
@@ -204,16 +203,6 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({
           >
             <Share2 className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Compartir</span>
-          </button>
-
-          {/* Generate PDF */}
-          <button
-            type="button"
-            onClick={onOpenPdfModal}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white flex items-center gap-1.5 shadow-sm transition"
-          >
-            <FileDown className="w-4 h-4" />
-            <span>PDF</span>
           </button>
 
           {/* User profile & Logout */}
