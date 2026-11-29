@@ -260,7 +260,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             </p>
 
             {/* Visual Dimension Indicator (Alto ↕ y Ancho ↔) */}
-            {theme.showDimensionsVisual && (
+            {theme.showDimensionsVisual && ((Number(product.heightCm) > 0) || (Number(product.widthCm) > 0)) && (
               <div className="mb-3">
                 <VisualDimensionIndicator
                   heightCm={product.heightCm}

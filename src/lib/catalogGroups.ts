@@ -73,14 +73,27 @@ export function getGroupedProducts(
   const hasExplicitGroups = Boolean(catalog.productGroups && catalog.productGroups.length > 0);
 
   if (!hasExplicitGroups) {
-    // Legacy distribution: first 2 in group 0, rest in group 1 (if available)
-    products.forEach((p, index) => {
-      if (index < 2 || groups.length === 1) {
-        groupMap.get(groups[0].id)!.push(p);
-      } else {
-        groupMap.get(groups[1].id)!.push(p);
-      }
-    });
+    // If any product already has a matching groupId, respect it
+    const hasAnyMatchingGroupId = products.some((p) => p.groupId && groupMap.has(p.groupId));
+    if (hasAnyMatchingGroupId) {
+      const firstGroupId = groups[0].id;
+      products.forEach((p) => {
+        if (p.groupId && groupMap.has(p.groupId)) {
+          groupMap.get(p.groupId)!.push(p);
+        } else {
+          groupMap.get(firstGroupId)!.push(p);
+        }
+      });
+    } else {
+      // Legacy distribution: first 2 in group 0, rest in group 1 (if available)
+      products.forEach((p, index) => {
+        if (index < 2 || groups.length === 1) {
+          groupMap.get(groups[0].id)!.push(p);
+        } else {
+          groupMap.get(groups[1].id)!.push(p);
+        }
+      });
+    }
   } else {
     // Explicit groups defined: check each product's groupId
     const firstGroupId = groups[0].id;

@@ -244,24 +244,37 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
   };
 
   const handleMoveProductWithinGroup = (
-    groupProducts: Product[],
-    indexInGroup: number,
+    groupId: string,
+    productId: string,
     direction: 'up' | 'down'
   ) => {
+    // 1. Find the target group from groupedProducts
+    const groupItem = groupedProducts.find((item) => item.group.id === groupId);
+    if (!groupItem) return;
+
+    // 2. Find the index of the product within this group
+    const currentGroupProducts = [...groupItem.products];
+    const indexInGroup = currentGroupProducts.findIndex((p) => p.id === productId);
+    if (indexInGroup === -1) return;
+
     const targetIndexInGroup = direction === 'up' ? indexInGroup - 1 : indexInGroup + 1;
-    if (targetIndexInGroup < 0 || targetIndexInGroup >= groupProducts.length) return;
+    if (targetIndexInGroup < 0 || targetIndexInGroup >= currentGroupProducts.length) return;
 
-    const reorderedGroup = [...groupProducts];
-    const [moved] = reorderedGroup.splice(indexInGroup, 1);
-    reorderedGroup.splice(targetIndexInGroup, 0, moved);
+    // 3. Reorder the product inside this group
+    const [moved] = currentGroupProducts.splice(indexInGroup, 1);
+    currentGroupProducts.splice(targetIndexInGroup, 0, moved);
 
+    // 4. Reconstruct the full catalog products array preserving exact group order,
+    // explicitly assigning groupId to every product so it is always preserved.
     const updatedCatalogProducts: Product[] = [];
     groupedProducts.forEach((item) => {
-      if (item.group.id === (groupProducts[0]?.groupId || '')) {
-        updatedCatalogProducts.push(...reorderedGroup);
-      } else {
-        updatedCatalogProducts.push(...item.products);
-      }
+      const prods = item.group.id === groupId ? currentGroupProducts : item.products;
+      prods.forEach((p) => {
+        updatedCatalogProducts.push({
+          ...p,
+          groupId: item.group.id,
+        });
+      });
     });
 
     syncCatalog(updatedCatalogProducts);
@@ -328,7 +341,12 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
       const prods = catalog.products.filter(
         (p) => (p.groupId || currentGroups[0].id) === group.id
       );
-      updatedProducts.push(...prods);
+      prods.forEach((p) => {
+        updatedProducts.push({
+          ...p,
+          groupId: group.id,
+        });
+      });
     });
 
     syncCatalog(updatedProducts, reorderedGroups);
@@ -856,7 +874,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                       <div className="flex flex-col gap-0.5 text-stone-400 shrink-0 pt-0.5">
                         <button
                           type="button"
-                          onClick={() => handleMoveProductWithinGroup(groupProducts, indexInGroup, 'up')}
+                          onClick={() => handleMoveProductWithinGroup(group.id, prod.id, 'up')}
                           disabled={indexInGroup === 0}
                           className="p-1 hover:text-stone-900 disabled:opacity-20 cursor-pointer"
                           title="Mover arriba en esta agrupación"
@@ -865,7 +883,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleMoveProductWithinGroup(groupProducts, indexInGroup, 'down')}
+                          onClick={() => handleMoveProductWithinGroup(group.id, prod.id, 'down')}
                           disabled={indexInGroup === groupProducts.length - 1}
                           className="p-1 hover:text-stone-900 disabled:opacity-20 cursor-pointer"
                           title="Mover abajo en esta agrupación"
@@ -988,13 +1006,25 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
 
                         {/* Dimensions & Fragrances Badges */}
                         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] bg-white text-stone-700 px-1.5 py-0.5 rounded border border-stone-200 font-semibold shadow-2xs whitespace-nowrap">
-                            <span className="text-emerald-700 font-bold">↕</span>
-                            <span>{prod.heightCm} cm</span>
-                            <span className="text-stone-300">×</span>
-                            <span className="text-emerald-700 font-bold">↔</span>
-                            <span>{prod.widthCm} cm</span>
-                          </span>
+                          {(Number(prod.heightCm) > 0 || Number(prod.widthCm) > 0) && (
+                            <span className="inline-flex items-center gap-1 font-mono text-[10px] bg-white text-stone-700 px-1.5 py-0.5 rounded border border-stone-200 font-semibold shadow-2xs whitespace-nowrap">
+                              {Number(prod.heightCm) > 0 && (
+                                <>
+                                  <span className="text-emerald-700 font-bold">↕</span>
+                                  <span>{prod.heightCm} cm</span>
+                                </>
+                              )}
+                              {Number(prod.heightCm) > 0 && Number(prod.widthCm) > 0 && (
+                                <span className="text-stone-300">×</span>
+                              )}
+                              {Number(prod.widthCm) > 0 && (
+                                <>
+                                  <span className="text-emerald-700 font-bold">↔</span>
+                                  <span>{prod.widthCm} cm</span>
+                                </>
+                              )}
+                            </span>
+                          )}
 
                           {prod.fragrances && prod.fragrances.length > 0 && (
                             <span className="truncate max-w-[150px] text-[10px] text-stone-500 bg-white px-1.5 py-0.5 rounded border border-stone-200 shadow-2xs">

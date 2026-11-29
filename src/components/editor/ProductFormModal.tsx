@@ -1116,12 +1116,18 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
               </div>
 
-              <div className="md:col-span-4 flex justify-center bg-white p-2 rounded-lg border border-stone-200">
-                <VisualDimensionIndicator
-                  heightCm={formData.heightCm}
-                  widthCm={formData.widthCm}
-                  color="#1F392B"
-                />
+              <div className="md:col-span-4 flex items-center justify-center bg-white p-2 rounded-lg border border-stone-200 min-h-[72px]">
+                {Number(formData.heightCm) > 0 || Number(formData.widthCm) > 0 ? (
+                  <VisualDimensionIndicator
+                    heightCm={formData.heightCm}
+                    widthCm={formData.widthCm}
+                    color="#1F392B"
+                  />
+                ) : (
+                  <span className="text-[11px] text-stone-400 italic text-center px-2">
+                    Sin medidas asignadas (esta sección se ocultará en el catálogo)
+                  </span>
+                )}
               </div>
             </div>
           </div>

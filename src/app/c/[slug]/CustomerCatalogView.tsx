@@ -528,13 +528,16 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                             </p>
 
                             {/* Visual Dimension Indicator */}
-                            <div className="mb-3">
-                              <VisualDimensionIndicator
-                                heightCm={product.heightCm}
-                                widthCm={product.widthCm}
-                                color={catalog.theme.palette.primary}
-                              />
-                            </div>
+                            {(catalog.theme.showDimensionsVisual ?? true) &&
+                              (Number(product.heightCm) > 0 || Number(product.widthCm) > 0) && (
+                                <div className="mb-3">
+                                  <VisualDimensionIndicator
+                                    heightCm={product.heightCm}
+                                    widthCm={product.widthCm}
+                                    color={catalog.theme.palette.primary}
+                                  />
+                                </div>
+                            )}
 
                             {/* Fragrances / Attributes */}
                             {product.fragrances && product.fragrances.length > 0 && (

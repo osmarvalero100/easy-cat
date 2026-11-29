@@ -17,9 +17,17 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
   className = '',
   compact = false,
 }) => {
+  const numH = Number(heightCm) || 0;
+  const numW = Number(widthCm) || 0;
+
+  // If no dimension data (both dimensions are 0 or less), do not render this section
+  if (numH <= 0 && numW <= 0) {
+    return null;
+  }
+
   // Calculate relative aspect ratio for product silhouette preview
-  const safeHeight = Math.max(heightCm || 10, 2);
-  const safeWidth = Math.max(widthCm || 6, 1);
+  const safeHeight = Math.max(numH || numW || 10, 2);
+  const safeWidth = Math.max(numW || numH || 6, 1);
   const ratio = safeHeight / safeWidth;
 
   const maxCanvasHeight = compact ? 52 : 56;
@@ -42,15 +50,19 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
   if (compact) {
     return (
       <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-mono bg-white/70 backdrop-blur-sm shadow-xs ${className}`}>
-        <div className="flex items-center gap-1 font-semibold text-slate-700">
-          <span className="text-[10px] text-slate-400">↕</span>
-          <span>{heightCm} cm</span>
-        </div>
-        <span className="text-slate-300">×</span>
-        <div className="flex items-center gap-1 font-semibold text-slate-700">
-          <span className="text-[10px] text-slate-400">↔</span>
-          <span>{widthCm} cm</span>
-        </div>
+        {numH > 0 && (
+          <div className="flex items-center gap-1 font-semibold text-slate-700">
+            <span className="text-[10px] text-slate-400">↕</span>
+            <span>{numH} cm</span>
+          </div>
+        )}
+        {numH > 0 && numW > 0 && <span className="text-slate-300">×</span>}
+        {numW > 0 && (
+          <div className="flex items-center gap-1 font-semibold text-slate-700">
+            <span className="text-[10px] text-slate-400">↔</span>
+            <span>{numW} cm</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -112,68 +124,76 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
           />
 
           {/* Height Dimension Line (Vertical Guide) */}
-          <g transform={`translate(${Math.min(65, prodX + prodW + 8)}, 0)`}>
-            <line
-              x1="0"
-              y1={prodY}
-              x2="0"
-              y2={prodY + prodH}
-              stroke={color}
-              strokeWidth="1"
-              strokeDasharray="2 2"
-            />
-            {/* Top tick arrow */}
-            <path d={`M -3 ${prodY + 3} L 0 ${prodY} L 3 ${prodY + 3}`} stroke={color} strokeWidth="1" fill="none" />
-            {/* Bottom tick arrow */}
-            <path d={`M -3 ${prodY + prodH - 3} L 0 ${prodY + prodH} L 3 ${prodY + prodH - 3}`} stroke={color} strokeWidth="1" fill="none" />
-          </g>
+          {numH > 0 && (
+            <g transform={`translate(${Math.min(65, prodX + prodW + 8)}, 0)`}>
+              <line
+                x1="0"
+                y1={prodY}
+                x2="0"
+                y2={prodY + prodH}
+                stroke={color}
+                strokeWidth="1"
+                strokeDasharray="2 2"
+              />
+              {/* Top tick arrow */}
+              <path d={`M -3 ${prodY + 3} L 0 ${prodY} L 3 ${prodY + 3}`} stroke={color} strokeWidth="1" fill="none" />
+              {/* Bottom tick arrow */}
+              <path d={`M -3 ${prodY + prodH - 3} L 0 ${prodY + prodH} L 3 ${prodY + prodH - 3}`} stroke={color} strokeWidth="1" fill="none" />
+            </g>
+          )}
 
           {/* Width Dimension Line (Horizontal Guide) */}
-          <g transform={`translate(0, ${prodY + prodH + 8})`}>
-            <line
-              x1={prodX}
-              y1="0"
-              x2={prodX + prodW}
-              y2="0"
-              stroke={color}
-              strokeWidth="1"
-              strokeDasharray="2 2"
-            />
-            {/* Left tick arrow */}
-            <path d={`M ${prodX + 3} -3 L ${prodX} 0 L ${prodX + 3} 3`} stroke={color} strokeWidth="1" fill="none" />
-            {/* Right tick arrow */}
-            <path d={`M ${prodX + prodW - 3} -3 L ${prodX + prodW} 0 L ${prodX + prodW - 3} 3`} stroke={color} strokeWidth="1" fill="none" />
-          </g>
+          {numW > 0 && (
+            <g transform={`translate(0, ${prodY + prodH + 8})`}>
+              <line
+                x1={prodX}
+                y1="0"
+                x2={prodX + prodW}
+                y2="0"
+                stroke={color}
+                strokeWidth="1"
+                strokeDasharray="2 2"
+              />
+              {/* Left tick arrow */}
+              <path d={`M ${prodX + 3} -3 L ${prodX} 0 L ${prodX + 3} 3`} stroke={color} strokeWidth="1" fill="none" />
+              {/* Right tick arrow */}
+              <path d={`M ${prodX + prodW - 3} -3 L ${prodX + prodW} 0 L ${prodX + prodW - 3} 3`} stroke={color} strokeWidth="1" fill="none" />
+            </g>
+          )}
         </svg>
       </div>
 
       {/* Numerical Dimension Callout Labels */}
-      <div className="pl-3 flex flex-col justify-center gap-1.5 min-w-[100px]">
-        <div className="flex items-center gap-1.5 text-xs">
-          <span
-            className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold text-white shadow-xs"
-            style={{ backgroundColor: color }}
-          >
-            ↕
-          </span>
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Alto</span>
-            <span className="font-bold text-xs" style={{ color: textColor }}>{heightCm} cm</span>
+      <div className="pl-3 flex flex-col justify-center gap-1.5 min-w-[90px]">
+        {numH > 0 && (
+          <div className="flex items-center gap-1.5 text-xs">
+            <span
+              className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold text-white shadow-xs"
+              style={{ backgroundColor: color }}
+            >
+              ↕
+            </span>
+            <div className="flex flex-col">
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Alto</span>
+              <span className="font-bold text-xs" style={{ color: textColor }}>{numH} cm</span>
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="flex items-center gap-1.5 text-xs">
-          <span
-            className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold text-white shadow-xs"
-            style={{ backgroundColor: color }}
-          >
-            ↔
-          </span>
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Ancho / Ø</span>
-            <span className="font-bold text-xs" style={{ color: textColor }}>{widthCm} cm</span>
+        {numW > 0 && (
+          <div className="flex items-center gap-1.5 text-xs">
+            <span
+              className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold text-white shadow-xs"
+              style={{ backgroundColor: color }}
+            >
+              ↔
+            </span>
+            <div className="flex flex-col">
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Ancho / Ø</span>
+              <span className="font-bold text-xs" style={{ color: textColor }}>{numW} cm</span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
