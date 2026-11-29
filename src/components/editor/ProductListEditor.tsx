@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Product, Catalog, ProductGroup } from '../../types/catalog';
 import { ProductFormModal, DiscountScopeAction } from './ProductFormModal';
@@ -23,6 +23,7 @@ import {
   Globe,
   Pause,
   Play,
+  RotateCcw,
 } from 'lucide-react';
 import { SEASONAL_PRESETS } from '../../data/seasonalThemes';
 import { normalizeProductGroups, getGroupedProducts } from '../../lib/catalogGroups';
@@ -122,22 +123,58 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
 
   // Quick discount modal state
   const [discountModalTarget, setDiscountModalTarget] = useState<'catalog' | string | null>(null);
+  const [discountType, setDiscountType] = useState<'percentage' | 'fixed'>('percentage');
   const [quickDiscountPercent, setQuickDiscountPercent] = useState<number>(20);
+  const [quickFixedAmount, setQuickFixedAmount] = useState<number>(5000);
   const [quickDiscountLabel, setQuickDiscountLabel] = useState<string>('');
 
-  const handleApplyQuickDiscount = (target: 'catalog' | string, percent: number, label?: string) => {
+  const currency = catalog.theme.currencySymbol || '$';
+
+  const productGroupMap = useMemo(() => {
+    const map = new Map<string, string>();
+    groupedProducts.forEach((item) => {
+      item.products.forEach((p) => {
+        map.set(p.id, item.group.id);
+      });
+    });
+    return map;
+  }, [groupedProducts]);
+
+  const getProductGroupId = (productId: string, fallbackGroupId?: string): string => {
+    return productGroupMap.get(productId) || fallbackGroupId || currentGroups[0]?.id || 'group-1';
+  };
+
+  const handleApplyQuickDiscount = (
+    target: 'catalog' | string,
+    percent: number,
+    label?: string,
+    mode: 'percentage' | 'fixed' = 'percentage',
+    fixedAmount: number = 0
+  ) => {
     const isCatalog = target === 'catalog';
     const updatedProducts = catalog.products.map((p) => {
-      const matches = isCatalog || (p.groupId === target);
+      const effectiveGroupId = getProductGroupId(p.id, p.groupId);
+      const matches = isCatalog || (effectiveGroupId === target);
       if (!matches) return p;
 
       const basePrice = (p.originalPrice && p.originalPrice > p.price) ? p.originalPrice : p.price;
-      const discounted = Math.max(0, Math.round(basePrice * (1 - percent / 100)));
+      let discounted = basePrice;
+      if (mode === 'percentage') {
+        discounted = Math.max(0, Math.round(basePrice * (1 - percent / 100)));
+      } else {
+        discounted = Math.max(0, basePrice - fixedAmount);
+      }
+
+      const defaultBadge = mode === 'percentage'
+        ? `-${percent}% OFF`
+        : `AHORRA ${currency}${fixedAmount.toLocaleString()}`;
+
       return {
         ...p,
+        groupId: effectiveGroupId,
         price: discounted,
         originalPrice: basePrice,
-        discountLabel: label?.trim() || undefined,
+        discountLabel: label?.trim() || defaultBadge,
       };
     });
     syncCatalog(updatedProducts);
@@ -147,12 +184,14 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
   const handleRemoveQuickDiscount = (target: 'catalog' | string) => {
     const isCatalog = target === 'catalog';
     const updatedProducts = catalog.products.map((p) => {
-      const matches = isCatalog || (p.groupId === target);
+      const effectiveGroupId = getProductGroupId(p.id, p.groupId);
+      const matches = isCatalog || (effectiveGroupId === target);
       if (!matches) return p;
 
       const restoredPrice = (p.originalPrice && p.originalPrice > p.price) ? p.originalPrice : p.price;
       return {
         ...p,
+        groupId: effectiveGroupId,
         price: restoredPrice,
         originalPrice: undefined,
         discountLabel: undefined,
@@ -187,7 +226,8 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
           return finalProduct;
         }
 
-        const matchesScope = isCatalog || (p.groupId === targetGroupId);
+        const effectiveGroupId = getProductGroupId(p.id, p.groupId);
+        const matchesScope = isCatalog || (effectiveGroupId === targetGroupId);
         if (!matchesScope) {
           return p;
         }
@@ -196,6 +236,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
           const restoredPrice = (p.originalPrice && p.originalPrice > p.price) ? p.originalPrice : p.price;
           return {
             ...p,
+            groupId: effectiveGroupId,
             price: restoredPrice,
             originalPrice: undefined,
             discountLabel: undefined,
@@ -212,6 +253,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
 
         return {
           ...p,
+          groupId: effectiveGroupId,
           price: newPrice,
           originalPrice: basePrice,
           discountLabel: discountAction.label || p.discountLabel || undefined,
@@ -438,10 +480,10 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
             type="button"
             onClick={() => setDiscountModalTarget('catalog')}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-800 rounded-lg text-xs font-bold transition-all border border-rose-200 cursor-pointer"
-            title="Gestionar descuentos en todo el catálogo"
+            title="Gestionar descuentos en agrupaciones o en todo el catálogo"
           >
             <BadgePercent className="w-3.5 h-3.5 text-rose-600" />
-            <span>Descuento Global</span>
+            <span>Descuentos Masivos</span>
           </button>
 
           <button
@@ -725,15 +767,24 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
 
                 {/* Group Action Buttons: Dcto, Producto, Trash */}
                 {!isEditingThisGroup && (
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setDiscountModalTarget(group.id)}
-                      className="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold rounded-lg flex items-center gap-1 border border-rose-200 transition-colors cursor-pointer"
-                      title={`Gestionar descuentos en "${group.name}"`}
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-lg flex items-center gap-1.5 border transition-all cursor-pointer ${
+                        groupProducts.some((p) => p.originalPrice && p.originalPrice > p.price)
+                          ? 'bg-rose-100 hover:bg-rose-200 text-rose-900 border-rose-300 font-bold shadow-2xs'
+                          : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200'
+                      }`}
+                      title={`Aplicar o gestionar descuentos en la agrupación "${group.name}"`}
                     >
-                      <BadgePercent className="w-3 h-3 text-rose-600" />
-                      <span>Dcto</span>
+                      <BadgePercent className="w-3.5 h-3.5 text-rose-600" />
+                      <span>Descuento de Grupo</span>
+                      {groupProducts.filter((p) => p.originalPrice && p.originalPrice > p.price).length > 0 && (
+                        <span className="px-1.5 py-0.2 bg-rose-600 text-white rounded-full text-[10px] font-extrabold leading-none">
+                          {groupProducts.filter((p) => p.originalPrice && p.originalPrice > p.price).length}
+                        </span>
+                      )}
                     </button>
 
                     <button
@@ -1135,133 +1186,317 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
 
       {/* Quick Discount Modal for Group or Catalog */}
       {discountModalTarget !== null && mounted && createPortal(
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs overflow-y-auto"
-          onClick={() => setDiscountModalTarget(null)}
-        >
-          <div
-            className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 space-y-5 z-[10000]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-stone-200">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-rose-100 text-rose-700">
-                  <BadgePercent className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-stone-900">
-                    {discountModalTarget === 'catalog'
-                      ? 'Descuento Global en Todo el Catálogo'
-                      : `Descuento para "${currentGroups.find((g) => g.id === discountModalTarget)?.name || 'este grupo'}"`}
-                  </h3>
-                  <p className="text-xs text-stone-500">
-                    {discountModalTarget === 'catalog'
-                      ? `Aplica a los ${catalog.products.length} productos del catálogo`
-                      : `Aplica a los ${catalog.products.filter((p) => (p.groupId || currentGroups[0]?.id) === discountModalTarget).length} productos de este grupo`}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDiscountModalTarget(null)}
-                className="p-1 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        (() => {
+          const isCatalogTarget = discountModalTarget === 'catalog';
+          const activeGroup = currentGroups.find((g) => g.id === discountModalTarget);
+          const activeTargetName = isCatalogTarget ? 'Todo el Catálogo' : (activeGroup?.name || 'esta agrupación');
+          const activeTargetProducts = catalog.products.filter((p) => {
+            if (isCatalogTarget) return true;
+            return getProductGroupId(p.id, p.groupId) === discountModalTarget;
+          });
+          const activeTargetCount = activeTargetProducts.length;
+          const activeDiscountedCount = activeTargetProducts.filter(
+            (p) => p.originalPrice && p.originalPrice > p.price
+          ).length;
 
-            {/* Content */}
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
-                  Porcentaje de Descuento (%)
-                </label>
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="relative flex-1">
-                    <input
-                      type="number"
-                      min="1"
-                      max="99"
-                      value={quickDiscountPercent}
-                      onChange={(e) => setQuickDiscountPercent(Math.max(1, Math.min(99, Number(e.target.value))))}
-                      className="w-full px-3 py-2 text-sm font-bold border rounded-lg focus:ring-2 focus:ring-rose-500 focus:outline-none bg-white pr-8 text-rose-700"
-                    />
-                    <span className="absolute right-3 top-2.5 text-xs font-bold text-stone-400 font-mono">%</span>
+          return (
+            <div
+              className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs overflow-y-auto"
+              onClick={() => setDiscountModalTarget(null)}
+            >
+              <div
+                className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 space-y-4 z-[10000] my-8"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-rose-100 text-rose-700">
+                      <BadgePercent className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-stone-900">
+                        {isCatalogTarget
+                          ? 'Descuento Global en Todo el Catálogo'
+                          : `Descuento en "${activeTargetName}"`}
+                      </h3>
+                      <p className="text-xs text-stone-500">
+                        Aplica a los {activeTargetCount} {activeTargetCount === 1 ? 'producto' : 'productos'} de {isCatalogTarget ? 'todo el catálogo' : 'esta agrupación'}
+                        {activeDiscountedCount > 0 && ` (${activeDiscountedCount} con descuento)`}
+                      </p>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setDiscountModalTarget(null)}
+                    className="p-1 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[10, 15, 20, 25, 30, 40, 50].map((pct) => (
+
+                {/* Target Selector */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700">
+                    ¿A qué agrupación deseas aplicar el descuento?
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1">
                     <button
-                      key={pct}
                       type="button"
-                      onClick={() => setQuickDiscountPercent(pct)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        quickDiscountPercent === pct
-                          ? 'bg-rose-600 text-white shadow-2xs'
-                          : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                      onClick={() => setDiscountModalTarget('catalog')}
+                      className={`p-2 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                        discountModalTarget === 'catalog'
+                          ? 'border-rose-500 bg-rose-50 text-rose-950 font-bold shadow-2xs ring-1 ring-rose-400'
+                          : 'border-stone-200 hover:border-stone-300 text-stone-700 bg-white'
                       }`}
                     >
-                      {pct}%
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Globe className="w-4 h-4 text-rose-600 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold truncate">Todo el Catálogo</div>
+                          <div className="text-[10px] text-stone-500 font-normal">
+                            {catalog.products.length} productos
+                          </div>
+                        </div>
+                      </div>
+                      {discountModalTarget === 'catalog' && (
+                        <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0 ml-1" />
+                      )}
                     </button>
-                  ))}
+
+                    {currentGroups.map((group) => {
+                      const isSelected = discountModalTarget === group.id;
+                      const count = catalog.products.filter(
+                        (p) => getProductGroupId(p.id, p.groupId) === group.id
+                      ).length;
+                      return (
+                        <button
+                          key={group.id}
+                          type="button"
+                          onClick={() => setDiscountModalTarget(group.id)}
+                          className={`p-2 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                            isSelected
+                              ? 'border-rose-500 bg-rose-50 text-rose-950 font-bold shadow-2xs ring-1 ring-rose-400'
+                              : 'border-stone-200 hover:border-stone-300 text-stone-700 bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Layers className="w-4 h-4 text-rose-600 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold truncate" title={group.name}>
+                                {group.name}
+                              </div>
+                              <div className="text-[10px] text-stone-500 font-normal">
+                                {count} {count === 1 ? 'producto' : 'productos'}
+                              </div>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0 ml-1" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="space-y-3.5">
+                  {/* Discount Type Selector */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700">
+                      Tipo de Descuento
+                    </label>
+                    <div className="flex rounded-lg bg-stone-100 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setDiscountType('percentage')}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                          discountType === 'percentage'
+                            ? 'bg-white text-rose-700 shadow-2xs'
+                            : 'text-stone-600 hover:text-stone-900'
+                        }`}
+                      >
+                        <Percent className="w-3.5 h-3.5" />
+                        <span>Porcentaje (%)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDiscountType('fixed')}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                          discountType === 'fixed'
+                            ? 'bg-white text-rose-700 shadow-2xs'
+                            : 'text-stone-600 hover:text-stone-900'
+                        }`}
+                      >
+                        <Tag className="w-3.5 h-3.5" />
+                        <span>Monto Fijo ({currency})</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Value input based on type */}
+                  {discountType === 'percentage' ? (
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                        Porcentaje de Descuento (%)
+                      </label>
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="number"
+                            min="1"
+                            max="99"
+                            value={quickDiscountPercent}
+                            onChange={(e) => setQuickDiscountPercent(Math.max(1, Math.min(99, Number(e.target.value))))}
+                            className="w-full px-3 py-2 text-sm font-bold border rounded-lg focus:ring-2 focus:ring-rose-500 focus:outline-none bg-white pr-8 text-rose-700"
+                          />
+                          <span className="absolute right-3 top-2.5 text-xs font-bold text-stone-400 font-mono">%</span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[10, 15, 20, 25, 30, 40, 50].map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => setQuickDiscountPercent(pct)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              quickDiscountPercent === pct
+                                ? 'bg-rose-600 text-white shadow-2xs'
+                                : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                            }`}
+                          >
+                            {pct}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                        Monto de Descuento por Producto ({currency})
+                      </label>
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="relative flex-1">
+                          <span className="absolute left-3 top-2.5 text-xs font-bold text-stone-400 font-mono">{currency}</span>
+                          <input
+                            type="number"
+                            min="100"
+                            step="500"
+                            value={quickFixedAmount}
+                            onChange={(e) => setQuickFixedAmount(Math.max(0, Number(e.target.value)))}
+                            className="w-full pl-8 pr-3 py-2 text-sm font-bold border rounded-lg focus:ring-2 focus:ring-rose-500 focus:outline-none bg-white text-rose-700"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[2000, 5000, 10000, 15000, 20000].map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setQuickFixedAmount(amt)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              quickFixedAmount === amt
+                                ? 'bg-rose-600 text-white shadow-2xs'
+                                : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                            }`}
+                          >
+                            {currency}{amt.toLocaleString()}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Label Input */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                      Insignia / Etiqueta Promocional (Opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={quickDiscountLabel}
+                      onChange={(e) => setQuickDiscountLabel(e.target.value)}
+                      placeholder={
+                        discountType === 'percentage'
+                          ? `Ej. -${quickDiscountPercent}% OFF, OFERTA, LIQUIDACIÓN`
+                          : `Ej. AHORRA ${currency}${quickFixedAmount.toLocaleString()}, REBAJAS`
+                      }
+                      className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-rose-500 focus:outline-none bg-white"
+                    />
+                  </div>
+
+                  {/* Summary / Preview Box */}
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-700" />
+                      <span>¿Cómo se aplicará a "{activeTargetName}"?</span>
+                    </p>
+                    <p className="text-[11px] text-amber-800">
+                      Se actualizarán los precios de los {activeTargetCount} {activeTargetCount === 1 ? 'producto' : 'productos'} de esta sección. Por ejemplo, un producto con precio base de {currency}50.000 se mostrará con precio tachado y su nuevo precio de venta será{' '}
+                      <strong className="text-stone-900 font-bold">
+                        {currency}
+                        {discountType === 'percentage'
+                          ? Math.max(0, Math.round(50000 * (1 - quickDiscountPercent / 100))).toLocaleString()
+                          : Math.max(0, 50000 - quickFixedAmount).toLocaleString()}
+                      </strong>.
+                    </p>
+                    {activeDiscountedCount > 0 && (
+                      <p className="text-[10px] text-rose-700 font-medium pt-1 border-t border-amber-200/60">
+                        {activeDiscountedCount} {activeDiscountedCount === 1 ? 'producto ya tiene' : 'productos ya tienen'} descuento y su valor será actualizado con esta nueva promoción.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="pt-2 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleApplyQuickDiscount(
+                      discountModalTarget,
+                      quickDiscountPercent,
+                      quickDiscountLabel,
+                      discountType,
+                      quickFixedAmount
+                    )}
+                    className="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <BadgePercent className="w-4 h-4" />
+                    <span>
+                      {discountType === 'percentage'
+                        ? `Aplicar ${quickDiscountPercent}% de Descuento`
+                        : `Aplicar ${currency}${quickFixedAmount.toLocaleString()} de Descuento`}
+                      {isCatalogTarget ? ' a Todo el Catálogo' : ` a "${activeTargetName}"`}
+                    </span>
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveQuickDiscount(discountModalTarget)}
+                      className="flex-1 py-2 px-3 border border-rose-200 hover:bg-rose-50 text-rose-800 text-xs font-semibold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-rose-600" />
+                      <span>
+                        {isCatalogTarget
+                          ? 'Quitar Descuentos de Todo el Catálogo'
+                          : `Quitar Descuentos de "${activeTargetName}"`}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDiscountModalTarget(null)}
+                      className="py-2 px-4 text-xs font-medium text-stone-500 hover:text-stone-800 cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-                  Etiqueta Promocional (Opcional)
-                </label>
-                <input
-                  type="text"
-                  value={quickDiscountLabel}
-                  onChange={(e) => setQuickDiscountLabel(e.target.value)}
-                  placeholder={`Ej. -${quickDiscountPercent}% OFF, OFERTA, LIQUIDACIÓN`}
-                  className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-rose-500 focus:outline-none bg-white"
-                />
-              </div>
-
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
-                <p className="font-semibold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-                  <span>¿Cómo se reflejará?</span>
-                </p>
-                <p className="text-[11px] text-amber-800">
-                  El precio regular se mostrará como precio anterior tachado (ej. ~~$50.000~~), y el nuevo precio calculado con el {quickDiscountPercent}% de descuento se mostrará destacado.
-                </p>
-              </div>
             </div>
-
-            {/* Actions */}
-            <div className="pt-2 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => handleApplyQuickDiscount(discountModalTarget, quickDiscountPercent, quickDiscountLabel)}
-                className="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <BadgePercent className="w-4 h-4" />
-                <span>Aplicar {quickDiscountPercent}% de Descuento</span>
-              </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleRemoveQuickDiscount(discountModalTarget)}
-                  className="flex-1 py-2 px-3 border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-medium rounded-xl transition-colors cursor-pointer"
-                >
-                  Quitar Descuentos
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDiscountModalTarget(null)}
-                  className="py-2 px-4 text-xs font-medium text-stone-500 hover:text-stone-800 cursor-pointer"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>,
+          );
+        })(),
         document.body
       )}
     </div>
