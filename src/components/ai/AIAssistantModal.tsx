@@ -49,7 +49,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   // Form states
   const [productName, setProductName] = useState(currentProduct?.name || '');
   const [fragranceNotes, setFragranceNotes] = useState(currentProduct?.fragrances?.join(', ') || '');
-  const [waxMaterial, setWaxMaterial] = useState(currentProduct?.waxType || 'Cera de Soya');
+  const [waxMaterial, setWaxMaterial] = useState(currentProduct?.waxType || '');
   const [coverIdea, setCoverIdea] = useState('');
   const [isCoverImageLoading, setIsCoverImageLoading] = useState(true);
   const [coverImageError, setCoverImageError] = useState(false);
@@ -61,7 +61,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       }
       setProductName(currentProduct?.name || '');
       setFragranceNotes(currentProduct?.fragrances?.join(', ') || '');
-      setWaxMaterial(currentProduct?.waxType || 'Cera de Soya');
+      setWaxMaterial(currentProduct?.waxType || '');
       setErrorMsg(null);
       setGeneratedResult(null);
       setIsCoverImageLoading(true);
@@ -103,9 +103,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     if (activeTab === 'product') {
       task = 'product_description';
       payload = {
-        name: productName || currentProduct?.name || 'Vela Artesanal',
+        name: productName || currentProduct?.name || 'Producto Artesanal',
         fragrances: fragranceNotes ? fragranceNotes.split(',').map((s) => s.trim()) : currentProduct?.fragrances,
-        waxType: waxMaterial,
+        waxType: waxMaterial || currentProduct?.waxType || undefined,
+        material: waxMaterial || currentProduct?.waxType || undefined,
         brandName,
       };
     } else if (activeTab === 'intro') {
@@ -124,6 +125,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       task = 'cover_image';
       payload = {
         brandName,
+        catalogTitle: seasonTag || brandName,
         seasonTag,
         userIdea: coverIdea.trim(),
         seed: Math.floor(Math.random() * 10000000),
@@ -334,14 +336,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                     Concepto o Estilo Visual Deseado
                   </label>
                   <span className="text-[11px] text-stone-400">
-                    Kinfolk · Editorial de Lujo · 35mm
+                    Fotografía Editorial · Alta Gama · 35mm
                   </span>
                 </div>
                 <textarea
                   rows={3}
                   value={coverIdea}
                   onChange={(e) => setCoverIdea(e.target.value)}
-                  placeholder="Ej: Bodegón de velas artesanales sobre pedestal de mármol travertino con hojas de eucalipto seco, iluminación natural suave matutina..."
+                  placeholder="Ej: Portada editorial de sacos navideños tradicionales con estampados nórdicos en lana gruesa, ambiente festivo acogedor con madera rústica..."
                   className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30 leading-relaxed"
                 />
               </div>
@@ -353,12 +355,12 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { label: '🕯️ Mármol & Minimalismo', idea: 'Velas artesanales sobre pedestal de mármol travertino con luz tenue cálida y sombras suaves estilo Kinfolk' },
-                    { label: '🌿 Botánico & Eucalipto', idea: 'Bodegón de velas de soya con ramas de eucalipto seco, cerámica rústica y tela de lino lavado' },
-                    { label: '✨ Penumbra & Calidez', idea: 'Velas encendidas en penumbra con atmósfera íntima, destellos dorados y luz de llama acogedora' },
-                    { label: '🍂 Otoño Acogedor', idea: 'Velas en tonos terracota y miel con hojas secas otoñales, frutos y madera envejecida' },
-                    { label: '🎄 Festivo & Navidad', idea: 'Velas aromáticas con ramas de pino, canela en rama y frutos secos en ambiente festivo elegante' },
-                    { label: '🤍 Pastel & Baby Shower', idea: 'Velas delicadas en tonos marfil y pastel con flores secas blancas y luz suave matutina' },
+                    { label: '🎄 Festivo & Navidad', idea: 'Bodegón navideño editorial con sacos de lana tradicionales con estampados festivos, ramas de pino natural y ambiente acogedor' },
+                    { label: '✨ Minimalismo Editorial', idea: 'Bodegón editorial sobre pedestal de mármol travertino con iluminación natural suave y sombras poéticas estilo Kinfolk' },
+                    { label: '🧶 Ropa & Moda Textil', idea: 'Colección de prendas textiles y prendas de autor exhibidas con texturas de lino, madera clara y luz matutina' },
+                    { label: '🌿 Botánico & Natural', idea: 'Composición de productos artesanales con elementos botánicos secos, cerámica rústica y textiles nobles' },
+                    { label: '🍂 Otoño Acogedor', idea: 'Bodegón cálido en tonos terracota y miel con texturas rústicas, frutos secos y madera envejecida' },
+                    { label: '🕯️ Velas & Aromaterapia', idea: 'Velas artesanales con luz suave matutina, texturas de lino y acabados botánicos limpios' },
                   ].map((chip, idx) => (
                     <button
                       key={idx}
@@ -390,39 +392,39 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Nombre de la Vela o Producto
+                  Nombre del Producto
                 </label>
                 <input
                   type="text"
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
-                  placeholder="Ej. Cilindro Botánico Manzana & Canela"
+                  placeholder="Ej. Saco Navideño Jacquard / Taza Cerámica / Vela Botánica"
                   className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Notas olfativas o Aromas clave
+                  Detalles, notas o características clave
                 </label>
                 <input
                   type="text"
                   value={fragranceNotes}
                   onChange={(e) => setFragranceNotes(e.target.value)}
-                  placeholder="Ej. Canela en rama, manzana horneada, nuez moscada"
+                  placeholder="Ej. Lana tejida en jacquard, estampado nórdico de renos / o Canela en rama, vainilla..."
                   className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Material o Cera
+                  Material o Composición (Opcional)
                 </label>
                 <input
                   type="text"
                   value={waxMaterial}
                   onChange={(e) => setWaxMaterial(e.target.value)}
-                  placeholder="Ej. Cera de soya 100% con mecha de madera crepitante"
+                  placeholder="Ej. 100% Lana virgen / Cera vegetal / Cerámica gres / Lino..."
                   className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30"
                 />
               </div>
@@ -439,7 +441,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                   rows={3}
                   value={introPhilosophy}
                   onChange={(e) => setIntroPhilosophy(e.target.value)}
-                  placeholder="Ej. Crear momentos de paz y calidez con ingredientes 100% naturales, aromas orgánicos y diseño minimalista nórdico."
+                  placeholder="Ej. Crear piezas de autor con calidad superior, diseño atemporal, materiales nobles y pasión por el detalle artesanal."
                   className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30"
                 />
               </div>
@@ -456,7 +458,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                   rows={5}
                   value={rawTextExtract}
                   onChange={(e) => setRawTextExtract(e.target.value)}
-                  placeholder="Ej:&#10;1. Vela Vainilla Silvestre $35.000 alto 12cm x 7cm con cera vegetal&#10;2. Cirio Nochebuena $45.000 15x8cm aromas a pino y cedro"
+                  placeholder="Ej:&#10;1. Saco Navideño Reno Tradicional $120.000 lana tejida talla M&#10;2. Taza Cerámica Artesanal $45.000 terracota vidriada&#10;3. Vela Aromática Vainilla $35.000 12x7cm"
                   className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 font-mono focus:outline-none focus:ring-2 focus:ring-amber-900/30"
                 />
               </div>

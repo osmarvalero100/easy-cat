@@ -9,10 +9,12 @@ export type SeasonKey =
   | 'minimalista' 
   | 'personalizado';
 
-export interface CandleColor {
+export interface ProductColor {
   name: string;
   hex: string;
 }
+
+export type CandleColor = ProductColor;
 
 export interface ProductGroup {
   id: string;
@@ -33,7 +35,7 @@ export interface Product {
   heightCm: number;
   widthCm: number;
   fragrances: string[];
-  colors: CandleColor[];
+  colors: ProductColor[];
   includes?: string[];
   image: string;
   burnTimeHours?: number;
@@ -117,7 +119,7 @@ export function hasCustomLogo(logo?: string | null): boolean {
 
 /**
  * Extracts 1 or 2 monogram initials from a brand or project name.
- * e.g. "Gaos Candles" -> "GC", "Velas Artesanales" -> "VA", "Aroma" -> "AR"
+ * e.g. "Mi Marca" -> "MM", "Studio Creativo" -> "SC", "Moda & Arte" -> "MA"
  */
 export function getBrandInitials(name?: string): string {
   if (!name || !name.trim()) return 'EC';

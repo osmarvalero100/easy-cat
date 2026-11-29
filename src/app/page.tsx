@@ -244,26 +244,20 @@ export default function EasyCatMainPage() {
   const handleAddExtractedProducts = (extracted: Partial<Product>[]) => {
     setCatalog((prev) => {
       const newProducts: Product[] = extracted.map((p, idx) => ({
-        id: `candle_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
-        name: p.name || 'Nueva Vela Artesanal',
-        sku: p.sku || `VEL-${Math.floor(100 + Math.random() * 900)}`,
-        price: Number(p.price) || 35000,
+        id: `prod_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+        name: p.name || 'Nuevo Producto',
+        sku: p.sku || `PRD-${Math.floor(100 + Math.random() * 900)}`,
+        price: Number(p.price) || 0,
         currency: p.currency || prev.theme?.currencySymbol || '$',
         description: p.description || '',
-        heightCm: Number(p.heightCm) || 10,
-        widthCm: Number(p.widthCm) || 7,
-        fragrances: Array.isArray(p.fragrances) && p.fragrances.length > 0 ? p.fragrances : ['Vainilla Botánica'],
-        colors:
-          Array.isArray(p.colors) && p.colors.length > 0
-            ? p.colors
-            : [
-                { name: 'Blanco Marfil', hex: '#FAF9F6' },
-                { name: 'Cera Natural', hex: '#EBE5D8' },
-              ],
-        includes: Array.isArray(p.includes) && p.includes.length > 0 ? p.includes : ['Caja de regalo artesanal'],
-        image: p.image || 'https://images.unsplash.com/photo-1543257580-7269da773bf5?auto=format&fit=crop&w=800&q=80',
-        burnTimeHours: Number(p.burnTimeHours) || 40,
-        waxType: p.waxType || 'Cera de Soya',
+        heightCm: Number(p.heightCm) || 0,
+        widthCm: Number(p.widthCm) || 0,
+        fragrances: Array.isArray(p.fragrances) ? p.fragrances : [],
+        colors: Array.isArray(p.colors) ? p.colors : [],
+        includes: Array.isArray(p.includes) ? p.includes : [],
+        image: p.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80',
+        burnTimeHours: p.burnTimeHours ? Number(p.burnTimeHours) : undefined,
+        waxType: p.waxType || undefined,
         isSeasonalSpecial: Boolean(p.isSeasonalSpecial),
       }));
 

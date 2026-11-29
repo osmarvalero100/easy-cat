@@ -17,25 +17,27 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
   className = '',
   compact = false,
 }) => {
-  // Calculate relative aspect ratio for candle silhouette preview
-  // Normalizing between 35px and 70px
+  // Calculate relative aspect ratio for product silhouette preview
   const safeHeight = Math.max(heightCm || 10, 2);
   const safeWidth = Math.max(widthCm || 6, 1);
   const ratio = safeHeight / safeWidth;
 
-  const maxCanvasHeight = compact ? 52 : 72;
-  const maxCanvasWidth = compact ? 42 : 54;
+  const maxCanvasHeight = compact ? 52 : 56;
+  const maxCanvasWidth = compact ? 42 : 48;
 
-  let candleH = maxCanvasHeight - 14; // leave room for flame
-  let candleW = candleH / ratio;
+  let prodH = maxCanvasHeight - 8;
+  let prodW = prodH / ratio;
 
-  if (candleW > maxCanvasWidth - 8) {
-    candleW = maxCanvasWidth - 8;
-    candleH = candleW * ratio;
+  if (prodW > maxCanvasWidth - 8) {
+    prodW = maxCanvasWidth - 8;
+    prodH = prodW * ratio;
   }
   // Clamp boundaries
-  candleW = Math.max(12, Math.min(candleW, maxCanvasWidth - 6));
-  candleH = Math.max(18, Math.min(candleH, maxCanvasHeight - 12));
+  prodW = Math.max(14, Math.min(prodW, maxCanvasWidth - 6));
+  prodH = Math.max(16, Math.min(prodH, maxCanvasHeight - 6));
+
+  const prodX = 35 - prodW / 2;
+  const prodY = 12 + (maxCanvasHeight - prodH) / 2;
 
   if (compact) {
     return (
@@ -61,7 +63,7 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
         backgroundColor: `${color}06`,
       }}
     >
-      {/* Visual Graphical Candle Silhouette with Dimension Guides */}
+      {/* Universal Architectural Product Dimension Silhouette */}
       <div className="relative flex items-center justify-center pr-2.5 sm:pr-3 border-r border-dashed shrink-0" style={{ borderColor: `${color}30` }}>
         <svg
           width="74"
@@ -69,80 +71,78 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
           viewBox="0 0 74 82"
           className="overflow-visible"
         >
-          {/* Flame & Wick */}
-          <path
-            d="M 37 18 Q 38 12 37 9 Q 35.5 13 37 18 Z"
-            fill="#E69526"
-            className="animate-pulse print:animate-none"
-          />
-          <line
-            x1="37"
-            y1="18"
-            x2="37"
-            y2="22"
-            stroke="#4A4A4A"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-
-          {/* Candle Body */}
+          {/* Subtle background grid pattern for architectural scale */}
           <rect
-            x={37 - candleW / 2}
-            y={22}
-            width={candleW}
-            height={candleH}
-            rx="3"
+            x={prodX}
+            y={prodY}
+            width={prodW}
+            height={prodH}
+            rx="4"
             fill="currentColor"
             style={{ color: color }}
-            fillOpacity="0.16"
+            fillOpacity="0.12"
             stroke={color}
-            strokeWidth="1.4"
+            strokeWidth="1.5"
           />
 
-          {/* Candle Wax Rim Top */}
-          <ellipse
-            cx="37"
-            cy="22"
-            rx={candleW / 2}
-            ry="2.5"
-            fill={color}
-            fillOpacity="0.25"
+          {/* Corner architectural marks */}
+          <path
+            d={`M ${prodX + 3} ${prodY} L ${prodX} ${prodY} L ${prodX} ${prodY + 3}`}
             stroke={color}
-            strokeWidth="1"
+            strokeWidth="2"
+            fill="none"
+          />
+          <path
+            d={`M ${prodX + prodW - 3} ${prodY} L ${prodX + prodW} ${prodY} L ${prodX + prodW} ${prodY + 3}`}
+            stroke={color}
+            strokeWidth="2"
+            fill="none"
+          />
+          <path
+            d={`M ${prodX + 3} ${prodY + prodH} L ${prodX} ${prodY + prodH} L ${prodX} ${prodY + prodH - 3}`}
+            stroke={color}
+            strokeWidth="2"
+            fill="none"
+          />
+          <path
+            d={`M ${prodX + prodW - 3} ${prodY + prodH} L ${prodX + prodW} ${prodY + prodH} L ${prodX + prodW} ${prodY + prodH - 3}`}
+            stroke={color}
+            strokeWidth="2"
+            fill="none"
           />
 
           {/* Height Dimension Line (Vertical Guide) */}
-          <g transform="translate(64, 0)">
+          <g transform={`translate(${Math.min(65, prodX + prodW + 8)}, 0)`}>
             <line
               x1="0"
-              y1="22"
+              y1={prodY}
               x2="0"
-              y2={22 + candleH}
+              y2={prodY + prodH}
               stroke={color}
               strokeWidth="1"
               strokeDasharray="2 2"
             />
             {/* Top tick arrow */}
-            <path d="M -3 24 L 0 21 L 3 24" stroke={color} strokeWidth="1" fill="none" />
+            <path d={`M -3 ${prodY + 3} L 0 ${prodY} L 3 ${prodY + 3}`} stroke={color} strokeWidth="1" fill="none" />
             {/* Bottom tick arrow */}
-            <path d={`M -3 ${20 + candleH} L 0 ${23 + candleH} L 3 ${20 + candleH}`} stroke={color} strokeWidth="1" fill="none" />
+            <path d={`M -3 ${prodY + prodH - 3} L 0 ${prodY + prodH} L 3 ${prodY + prodH - 3}`} stroke={color} strokeWidth="1" fill="none" />
           </g>
 
           {/* Width Dimension Line (Horizontal Guide) */}
-          <g transform={`translate(0, ${27 + candleH})`}>
+          <g transform={`translate(0, ${prodY + prodH + 8})`}>
             <line
-              x1={37 - candleW / 2}
+              x1={prodX}
               y1="0"
-              x2={37 + candleW / 2}
+              x2={prodX + prodW}
               y2="0"
               stroke={color}
               strokeWidth="1"
               strokeDasharray="2 2"
             />
             {/* Left tick arrow */}
-            <path d={`M ${39 - candleW / 2} -3 L ${36 - candleW / 2} 0 L ${39 - candleW / 2} 3`} stroke={color} strokeWidth="1" fill="none" />
+            <path d={`M ${prodX + 3} -3 L ${prodX} 0 L ${prodX + 3} 3`} stroke={color} strokeWidth="1" fill="none" />
             {/* Right tick arrow */}
-            <path d={`M ${35 + candleW / 2} -3 L ${38 + candleW / 2} 0 L ${35 + candleW / 2} 3`} stroke={color} strokeWidth="1" fill="none" />
+            <path d={`M ${prodX + prodW - 3} -3 L ${prodX + prodW} 0 L ${prodX + prodW - 3} 3`} stroke={color} strokeWidth="1" fill="none" />
           </g>
         </svg>
       </div>

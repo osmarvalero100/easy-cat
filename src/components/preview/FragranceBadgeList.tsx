@@ -5,12 +5,14 @@ interface FragranceBadgeListProps {
   fragrances: string[];
   color?: string;
   className?: string;
+  label?: string;
 }
 
 export const FragranceBadgeList: React.FC<FragranceBadgeListProps> = ({
   fragrances,
   color = '#2D4A3E',
   className = '',
+  label,
 }) => {
   if (!fragrances || fragrances.length === 0) return null;
 
@@ -18,7 +20,7 @@ export const FragranceBadgeList: React.FC<FragranceBadgeListProps> = ({
     <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
       <span className="text-[11px] font-medium tracking-wide uppercase text-slate-500 mr-1 flex items-center gap-1">
         <Sparkles className="w-3 h-3" style={{ color }} />
-        Aromas:
+        {label || 'Detalles / Notas:'}
       </span>
       {fragrances.map((fragrance, idx) => (
         <span

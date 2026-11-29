@@ -30,7 +30,7 @@ async function toDataUrl(url: string): Promise<string> {
 
 export const exportCatalogToPdfFile = async (
   containerId: string = 'catalog-pages-container',
-  filename: string = 'Catalogo-Velas-Artesanales.pdf',
+  filename: string = 'Catalogo-Productos.pdf',
   onProgress?: (step: string) => void
 ): Promise<void> => {
   if (typeof window === 'undefined') return;
@@ -104,7 +104,7 @@ export const exportCatalogToPdfFile = async (
       // Uniform high-end editorial padding matching A4 print proportions
       clonedPage.style.padding = '42px 48px';
 
-      // Remove any interactive buttons (e.g. "Pedir esta vela por WhatsApp") and print-hidden items
+      // Remove any interactive buttons (e.g. "Pedir por WhatsApp") and print-hidden items
       const interactiveButtons = clonedPage.querySelectorAll('button, .print\\:hidden');
       interactiveButtons.forEach((btn) => btn.remove());
 

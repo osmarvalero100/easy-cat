@@ -259,9 +259,9 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({ isOpen, onClos
         body: JSON.stringify({
           task: 'product_description',
           payload: {
-            name: 'Vela de Prueba',
-            fragrances: ['Lavanda'],
-            waxType: 'Cera vegetal',
+            name: 'Producto Artesanal de Prueba',
+            fragrances: ['Edición Especial'],
+            material: 'Material Premium',
             brandName: 'Test Brand',
           },
           provider: item.provider,

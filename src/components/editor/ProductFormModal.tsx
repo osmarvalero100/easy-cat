@@ -46,21 +46,21 @@ interface ProductFormModalProps {
 const DEFAULT_SUGGESTED_INCLUDES = [
   'Caja de regalo',
   'Tarjeta dedicatoria',
-  'Fósforos artesanales',
-  'Tapa de madera',
-  'Bolsa de lienzo',
+  'Bolsa de lienzo / Funda',
+  'Certificado de autenticidad',
   'Instrucciones de cuidado',
+  'Empaque de protección',
 ];
 
 const SAMPLE_GALLERY_IMAGES = [
-  { label: 'Vela Pino & Navidad', url: 'https://images.unsplash.com/photo-1637870103286-29728821676b?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Vela Canela Especiada', url: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Vela Tazón Cerámica', url: 'https://images.unsplash.com/photo-1570823635306-250abb06d4b3?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Vela Romántica Rosa', url: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Vela Escultural Minimal', url: 'https://images.unsplash.com/photo-1572726729207-a78d6feb18d7?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Vela Floral Lavanda', url: 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Velas Cónicas Festivas', url: 'https://images.unsplash.com/photo-1517840901100-8179e982acb7?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Vela Frasco Ámbar', url: 'https://images.unsplash.com/photo-1570823635306-250abb06d4b3?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Moda · Saco Navideño Tradicional', url: 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Cerámica · Tazón de Gres Artesanal', url: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Textil & Ropa · Suéter de Lana', url: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Accesorios & Marroquinería', url: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Joyería & Detalles Finos', url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Hogar & Decoración', url: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Velas & Aromas de Autor', url: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=800&q=80' },
+  { label: 'Café & Gourmet', url: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80' },
 ];
 
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
@@ -81,7 +81,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setMounted(true);
   }, []);
 
-  const generateUniqueId = () => `candle-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+  const generateUniqueId = () => `prod-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
 
   const resolvedInitialGroupId =
     product?.groupId ||
@@ -116,22 +116,19 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       : {
           id: generateUniqueId(),
           name: '',
-          sku: `VEL-${Math.floor(100 + Math.random() * 900)}`,
+          sku: `PRD-${Math.floor(100 + Math.random() * 900)}`,
           price: 35000,
           currency: currencySymbol,
           description: '',
           heightCm: 10,
           widthCm: 7,
-          fragrances: ['Vainilla', 'Canela'],
-          colors: [
-            { name: 'Blanco Marfil', hex: '#FAF9F6' },
-            { name: 'Cera Natural', hex: '#EBE5D8' },
-          ],
-          includes: ['Caja de regalo', 'Tarjeta dedicatoria'],
+          fragrances: [],
+          colors: [],
+          includes: [],
           image: SAMPLE_GALLERY_IMAGES[0].url,
-          burnTimeHours: 40,
-          waxType: 'Cera de Soya 100% Ecológica',
-          isSeasonalSpecial: true,
+          burnTimeHours: undefined,
+          waxType: undefined,
+          isSeasonalSpecial: false,
           isSoldOut: false,
           isPaused: false,
           groupId: resolvedInitialGroupId,
@@ -167,22 +164,19 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setFormData({
         id: generateUniqueId(),
         name: '',
-        sku: `VEL-${Math.floor(100 + Math.random() * 900)}`,
+        sku: `PRD-${Math.floor(100 + Math.random() * 900)}`,
         price: 35000,
         currency: currencySymbol,
         description: '',
         heightCm: 10,
         widthCm: 7,
-        fragrances: ['Vainilla', 'Canela'],
-        colors: [
-          { name: 'Blanco Marfil', hex: '#FAF9F6' },
-          { name: 'Cera Natural', hex: '#EBE5D8' },
-        ],
-        includes: ['Caja de regalo', 'Tarjeta dedicatoria'],
+        fragrances: [],
+        colors: [],
+        includes: [],
         image: SAMPLE_GALLERY_IMAGES[0].url,
-        burnTimeHours: 40,
-        waxType: 'Cera de Soya 100% Ecológica',
-        isSeasonalSpecial: true,
+        burnTimeHours: undefined,
+        waxType: undefined,
+        isSeasonalSpecial: false,
         isSoldOut: false,
         isPaused: false,
         groupId: defaultGroupId || (groups && groups.length > 0 ? groups[0].id : undefined),
@@ -243,9 +237,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         body: JSON.stringify({
           task: 'product_description',
           payload: {
-            name: formData.name || 'Vela Artesanal',
+            name: formData.name || 'Producto Artesanal',
             fragrances: formData.fragrances,
-            waxType: formData.waxType || 'Cera de Soya',
+            waxType: formData.waxType || undefined,
+            material: formData.waxType || undefined,
             brandName: 'Artesanal',
           },
         }),
@@ -446,10 +441,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         <div className="flex items-center justify-between px-6 sm:px-8 pt-6 pb-5 border-b border-stone-200 bg-stone-50/90">
           <div>
             <h2 className="text-lg sm:text-xl font-bold font-serif text-stone-900">
-              {product ? 'Editar Vela' : 'Nueva Vela Artesanal'}
+              {product ? 'Editar Producto' : 'Nuevo Producto'}
             </h2>
             <p className="text-xs text-stone-500 mt-0.5">
-              Configura nombre, precio, descuentos especiales, silueta visual, fragancias y colores.
+              Configura nombre, precio, descuentos especiales, dimensiones visuales, atributos y colores.
             </p>
           </div>
           <button
@@ -467,14 +462,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-6">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-                Nombre de la Vela *
+                Nombre del Producto *
               </label>
               <input
                 type="text"
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Ej. Vela Botánica Pino Nevado"
+                placeholder="Ej. Saco Navideño Jacquard / Taza Cerámica / Reloj de Autor"
                 className="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
               />
             </div>
@@ -707,7 +702,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       <span>Ámbito de Aplicación (¿A qué productos se aplica?)</span>
                     </span>
                     <p className="text-[11px] text-stone-500">
-                      Elige si este descuento especial se aplica solo a esta vela, a todas las de este grupo o a todo el catálogo.
+                      Elige si este descuento especial se aplica solo a este producto, a todos los de este grupo o a todo el catálogo.
                     </p>
                   </div>
 
@@ -736,7 +731,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       </div>
                       <span className="text-xs font-bold text-stone-900 block">Solo este producto</span>
                       <span className="text-[10px] text-stone-500 leading-tight mt-0.5">
-                        Aplica únicamente a esta vela
+                        Aplica únicamente a este producto
                       </span>
                     </button>
 
@@ -766,7 +761,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         A todo este grupo
                       </span>
                       <span className="text-[10px] text-stone-500 leading-tight mt-0.5 truncate">
-                        {currentGroupName} ({groupProductsCount} {groupProductsCount === 1 ? 'vela' : 'velas'})
+                        {currentGroupName} ({groupProductsCount} {groupProductsCount === 1 ? 'producto' : 'productos'})
                       </span>
                     </button>
 
@@ -794,7 +789,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       </div>
                       <span className="text-xs font-bold text-stone-900 block">Todo el catálogo</span>
                       <span className="text-[10px] text-stone-500 leading-tight mt-0.5">
-                        Todas las páginas ({totalProductsCount} velas)
+                        Todas las páginas ({totalProductsCount} {totalProductsCount === 1 ? 'producto' : 'productos'})
                       </span>
                     </button>
                   </div>
@@ -804,8 +799,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       <Sparkles className="w-4 h-4 text-rose-600 shrink-0" />
                       <span>
                         {discountScope === 'group'
-                          ? `Al guardar, el ${discountPercent}% de descuento se aplicará a todas las ${groupProductsCount} velas de "${currentGroupName}".`
-                          : `Al guardar, el ${discountPercent}% de descuento se aplicará a todas las ${totalProductsCount} velas del catálogo completo.`
+                          ? `Al guardar, el ${discountPercent}% de descuento se aplicará a los ${groupProductsCount} productos de "${currentGroupName}".`
+                          : `Al guardar, el ${discountPercent}% de descuento se aplicará a los ${totalProductsCount} productos del catálogo completo.`
                         }
                       </span>
                     </div>
@@ -818,13 +813,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             {!hasDiscount && (
               <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-stone-500 text-[11px]">
-                  Sin descuento activo en esta vela.
+                  Sin descuento activo en este producto.
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm(`¿Deseas remover los descuentos de todas las velas en "${currentGroupName}"?`)) {
+                      if (confirm(`¿Deseas remover los descuentos de todos los productos en "${currentGroupName}"?`)) {
                         onSave(
                           {
                             ...formData,
@@ -887,7 +882,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   <span>Agrupación / Título de Página *</span>
                 </label>
                 <span className="text-[10px] text-emerald-700 font-medium">
-                  Determina en qué página A4 aparecerá esta vela
+                  Determina en qué página A4 aparecerá este producto
                 </span>
               </div>
               <select
@@ -915,7 +910,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 onClick={handleGenerateAIDescription}
                 disabled={isGeneratingAI}
                 className="text-[11px] font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300/80 px-2 py-0.5 rounded-md flex items-center gap-1 transition disabled:opacity-50"
-                title="Generar redacción evocadora y notas de aroma con IA"
+                title="Generar redacción evocadora y atributos con IA"
               >
                 {isGeneratingAI ? (
                   <Loader2 className="w-3 h-3 animate-spin text-amber-600" />
@@ -929,7 +924,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               rows={2}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Describe los ingredientes, mecha crepitante, notas de aroma o inspiración artesanal..."
+              placeholder="Describe las características, materiales, textura, inspiración o notas clave del producto..."
               className="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             />
             {aiError && (
@@ -999,7 +994,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           {/* Fragrances Tag Input */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-              Notas Aromáticas / Fragancias
+              Atributos, Notas Clave o Variantes
             </label>
             <div className="flex flex-wrap items-center gap-2 mb-2 p-2 bg-stone-50 border rounded-lg min-h-[42px]">
               {formData.fragrances.map((frag, idx) => (
@@ -1018,7 +1013,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </span>
               ))}
               {formData.fragrances.length === 0 && (
-                <span className="text-xs text-stone-400 italic">Sin fragancias agregadas</span>
+                <span className="text-xs text-stone-400 italic">Sin atributos agregados</span>
               )}
             </div>
 
@@ -1034,7 +1029,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     handleAddFragrance();
                   }
                 }}
-                placeholder="Escribe un aroma y presiona Enter (ej. Pino Silvestre, Canela)..."
+                placeholder="Escribe un atributo o variante y presiona Enter (ej. Lana Merino, Talla M, Canela, Acabado Mate)..."
                 className="flex-1 px-3 py-1.5 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
               />
               <button
@@ -1128,7 +1123,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           {/* Image Upload & Unsplash Previews */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-              Fotografía de la Vela *
+              Fotografía del Producto *
             </label>
             <div className="flex items-center gap-4">
               <div className="relative w-24 h-24 rounded-lg border-2 border-stone-200 overflow-hidden bg-stone-100 flex-shrink-0">
@@ -1239,7 +1234,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     handleAddInclude();
                   }
                 }}
-                placeholder="Ej. Caja de regalo kraft, Fósforos botánicos, Tapa de madera..."
+                placeholder="Ej. Caja de regalo, Funda protectora, Certificado de autenticidad..."
                 className="flex-1 px-3 py-1.5 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
               />
               <button
@@ -1273,7 +1268,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t">
             <div>
               <label className="block text-xs font-semibold text-stone-600 mb-1">
-                Duración Estimada (Horas)
+                Duración / Tiempo de Uso (Opcional)
               </label>
               <input
                 type="number"
@@ -1287,13 +1282,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-stone-600 mb-1">
-                Tipo de Cera / Material
+                Material o Composición
               </label>
               <input
                 type="text"
                 value={formData.waxType || ''}
                 onChange={(e) => setFormData({ ...formData, waxType: e.target.value })}
-                placeholder="Cera de Soya 100%"
+                placeholder="Ej. 100% Lana merino, Cerámica gres, Cuero genuino, Cera vegetal..."
                 className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
               />
             </div>
@@ -1402,7 +1397,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             onClick={handleSubmit}
             className="px-5 py-2 text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 rounded-xl shadow-sm transition"
           >
-            {product ? 'Guardar Cambios' : 'Agregar Vela al Catálogo'}
+            {product ? 'Guardar Cambios' : 'Agregar Producto al Catálogo'}
           </button>
         </div>
       </div>

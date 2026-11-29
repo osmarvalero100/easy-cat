@@ -74,12 +74,15 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
     const isSlugDefault =
       !catalog.slug ||
       catalog.slug === 'velas-navidad-2026' ||
+      catalog.slug === 'catalogo-demo-2026' ||
       catalog.slug === `velas-${prevPreset?.id || ''}-2026` ||
-      catalog.slug.startsWith('velas-');
+      catalog.slug === `catalogo-${prevPreset?.id || ''}-2026` ||
+      catalog.slug.startsWith('velas-') ||
+      catalog.slug.startsWith('catalogo-');
 
     const updated: Catalog = {
       ...catalog,
-      slug: isSlugDefault ? `velas-${preset.id.replace(/_/g, '-')}-${catalog.editionYear || '2026'}` : catalog.slug,
+      slug: isSlugDefault ? `catalogo-${preset.id.replace(/_/g, '-')}-${catalog.editionYear || '2026'}` : catalog.slug,
       title: isTitleDefault ? preset.defaultTitle : catalog.title,
       subtitle: isSubtitleDefault ? preset.defaultSubtitle : catalog.subtitle,
       seasonTag: preset.name,
@@ -198,7 +201,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
             className="w-full py-2 px-3 rounded-lg border border-dashed border-emerald-600 text-emerald-800 text-xs font-semibold hover:bg-emerald-50/60 transition-colors flex items-center justify-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Cargar velas de ejemplo de este tema ({SEASONAL_PRESETS[theme.season]?.name})
+            Cargar productos de ejemplo de este tema ({SEASONAL_PRESETS[theme.season]?.name})
           </button>
         )}
       </div>
@@ -284,7 +287,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
       <div className="space-y-3 pt-4 border-t">
         <label className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
           <Ruler className="w-4 h-4 text-emerald-700" />
-          Elementos Visuales en Cada Vela
+          Elementos Visuales en Cada Producto
         </label>
 
         <div className="space-y-2">
@@ -294,7 +297,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                 Mostrar Indicador Visual de Dimensiones (Alto ↕ y Ancho ↔)
               </span>
               <span className="text-[11px] text-stone-500">
-                Dibuja una silueta gráfica proporcional de la vela con sus cotas en cm.
+                Dibuja una silueta gráfica proporcional del producto con sus cotas en cm.
               </span>
             </div>
             <input
@@ -313,10 +316,10 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
           <label className="flex items-center justify-between p-3 bg-white border rounded-lg cursor-pointer hover:bg-stone-50">
             <div className="flex flex-col">
               <span className="text-xs font-semibold text-stone-800">
-                Mostrar Etiquetas de Fragancias y Notas Aromáticas
+                Mostrar Etiquetas de Atributos, Notas o Variantes
               </span>
               <span className="text-[11px] text-stone-500">
-                Insignias visuales de los aromas disponibles para cada vela.
+                Insignias visuales de atributos, variantes o notas para cada producto.
               </span>
             </div>
             <input
@@ -338,7 +341,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                 Mostrar Círculos de Colores Disponibles
               </span>
               <span className="text-[11px] text-stone-500">
-                Muestras de color (swatches) para vela, cera y contenedor.
+                Muestras de color (swatches) y variantes de tono del producto.
               </span>
             </div>
             <input
@@ -360,7 +363,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                 Mostrar Sección "Incluye"
               </span>
               <span className="text-[11px] text-stone-500">
-                Muestra los accesorios y empaques incluidos con la vela en el catálogo.
+                Muestra los accesorios, empaques o complementos incluidos con el producto en el catálogo.
               </span>
             </div>
             <input

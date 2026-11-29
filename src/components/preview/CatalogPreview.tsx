@@ -64,7 +64,7 @@ export const CatalogPreview: React.FC<CatalogPreviewProps> = ({
               <span className="sm:hidden">Revista:</span>
             </span>
             <span className="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-mono bg-stone-100 text-stone-700">
-              {totalPages} pág. ({visibleProductsCount} {visibleProductsCount === 1 ? 'vela visible' : 'velas visibles'}{pausedProductsCount > 0 ? ` · ${pausedProductsCount} pausadas` : ''})
+              {totalPages} pág. ({visibleProductsCount} {visibleProductsCount === 1 ? 'producto visible' : 'productos visibles'}{pausedProductsCount > 0 ? ` · ${pausedProductsCount} pausados` : ''})
             </span>
           </div>
 

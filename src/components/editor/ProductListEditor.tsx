@@ -223,7 +223,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
   };
 
   const handleDeleteProduct = (id: string) => {
-    if (confirm('¿Estás seguro de eliminar esta vela del catálogo?')) {
+    if (confirm('¿Estás seguro de eliminar este producto del catálogo?')) {
       const updated = catalog.products.filter((p) => p.id !== id);
       syncCatalog(updated);
     }
@@ -232,7 +232,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
   const handleDuplicateProduct = (product: Product) => {
     const copy: Product = {
       ...product,
-      id: `candle-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: `prod-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       name: `${product.name} (Copia)`,
       sku: `${product.sku || 'CP'}-B`,
       fragrances: Array.isArray(product.fragrances) ? [...product.fragrances] : [],
@@ -347,7 +347,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
 
     const confirmMsg =
       groupProducts.length > 0
-        ? `¿Deseas eliminar la agrupación "${group.name}"? Sus ${groupProducts.length} velas se moverán a la agrupación "${fallbackGroup.name}".`
+        ? `¿Deseas eliminar la agrupación "${group.name}"? Sus ${groupProducts.length} productos se moverán a la agrupación "${fallbackGroup.name}".`
         : `¿Deseas eliminar la agrupación vacía "${group.name}"?`;
 
     if (confirm(confirmMsg)) {
@@ -396,7 +396,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
         <div>
           <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
             <Layers className="w-4 h-4 text-emerald-800" />
-            <span>Agrupaciones & Velas ({catalog.products.length})</span>
+            <span>Agrupaciones & Productos ({catalog.products.length})</span>
           </h3>
           <p className="text-xs text-stone-500">
             Cada agrupación tiene sus propias páginas A4 con su propio título editorial.
@@ -430,7 +430,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
             type="button"
             onClick={() => setIsAddingGroup(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-bold transition-all border border-stone-200 cursor-pointer"
-            title="Crear nueva agrupación de velas"
+            title="Crear nueva agrupación de productos"
           >
             <FolderPlus className="w-3.5 h-3.5 text-emerald-700" />
             <span>Nueva Agrupación</span>
@@ -442,7 +442,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-800 text-white rounded-lg text-xs font-bold hover:bg-emerald-900 shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Agregar Vela</span>
+            <span>Agregar Producto</span>
           </button>
         </div>
       </div>
@@ -503,7 +503,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                 autoFocus
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Ej. Velas Esculturales & Geométricas, Difusores & Melts..."
+                placeholder="Ej. Sacos & Tejidos, Cerámica Artesanal, Accesorios..."
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleCreateGroup();
                   if (e.key === 'Escape') setIsAddingGroup(false);
@@ -520,7 +520,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                 type="text"
                 value={newGroupSubtitle}
                 onChange={(e) => setNewGroupSubtitle(e.target.value)}
-                placeholder="Ej. Cera de soya 100% y formas orgánicas para decorar"
+                placeholder="Ej. Selección de temporada elaborada a mano"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleCreateGroup();
                 }}
@@ -574,9 +574,9 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                 ? 'bg-emerald-800 text-white shadow-2xs'
                 : 'bg-white text-stone-600 hover:bg-stone-50 border border-stone-200/80'
             }`}
-            title="Velas activas y visibles en el catálogo"
+            title="Productos activos y visibles en el catálogo"
           >
-            Activas ({activeCandles})
+            Activos ({activeCandles})
           </button>
           <button
             type="button"
@@ -588,10 +588,10 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                 ? 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 font-bold'
                 : 'bg-white text-stone-500 hover:bg-stone-50 border border-stone-200/80'
             }`}
-            title="Velas sin unidades pausadas temporalmente (ocultas en el catálogo)"
+            title="Productos sin unidades pausados temporalmente (ocultos en el catálogo)"
           >
             <Pause className="w-3 h-3 text-amber-600" />
-            <span>Pausadas ({pausedCandles})</span>
+            <span>Pausados ({pausedCandles})</span>
           </button>
           <button
             type="button"
@@ -603,17 +603,17 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                 ? 'bg-stone-50 text-stone-900 border border-stone-300 hover:bg-stone-100 font-bold'
                 : 'bg-white text-stone-500 hover:bg-stone-50 border border-stone-200/80'
             }`}
-            title="Velas marcadas como agotadas"
+            title="Productos marcados como agotados"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-            <span>Agotadas ({soldOutCandles})</span>
+            <span>Agotados ({soldOutCandles})</span>
           </button>
         </div>
 
         {pausedCandles > 0 && (
           <span className="text-[11px] font-medium text-amber-800 bg-amber-100/70 border border-amber-300/80 px-2 py-0.5 rounded-lg flex items-center gap-1">
             <Pause className="w-3 h-3 text-amber-600 shrink-0" />
-            <span>{pausedCandles} {pausedCandles === 1 ? 'vela oculta' : 'velas ocultas'} en catálogo</span>
+            <span>{pausedCandles} {pausedCandles === 1 ? 'producto oculto' : 'productos ocultos'} en catálogo</span>
           </span>
         )}
       </div>
@@ -705,7 +705,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                   ) : null}
                 </div>
 
-                {/* Group Action Buttons: Dcto, Vela, Trash */}
+                {/* Group Action Buttons: Dcto, Producto, Trash */}
                 {!isEditingThisGroup && (
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -722,10 +722,10 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                       type="button"
                       onClick={() => handleOpenNew(group.id)}
                       className="px-2 py-1 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold rounded-lg flex items-center gap-1 border border-stone-200 transition-colors cursor-pointer"
-                      title={`Agregar vela directamente en "${group.name}"`}
+                      title={`Agregar producto directamente en "${group.name}"`}
                     >
                       <Plus className="w-3 h-3 text-emerald-800" />
-                      <span>Vela</span>
+                      <span>Producto</span>
                     </button>
 
                     {currentGroups.length > 1 && (
@@ -808,8 +808,8 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                     const groupPaused = groupProducts.filter((p) => p.isPaused).length;
                     return (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
-                        {groupProducts.length} {groupProducts.length === 1 ? 'vela' : 'velas'}
-                        {groupPaused > 0 ? ` (${groupActive} activas, ${groupPaused} pausadas)` : ''} · {pageCount} {pageCount === 1 ? 'pág. A4' : 'págs. A4'}
+                        {groupProducts.length} {groupProducts.length === 1 ? 'producto' : 'productos'}
+                        {groupPaused > 0 ? ` (${groupActive} activos, ${groupPaused} pausados)` : ''} · {pageCount} {pageCount === 1 ? 'pág. A4' : 'págs. A4'}
                       </span>
                     );
                   })()}
@@ -822,12 +822,12 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
               <div className="text-center py-6 px-4 border-2 border-dashed border-stone-200 rounded-xl bg-stone-50/50">
                 <p className="text-xs text-stone-500 font-medium mb-2">
                   {statusFilter === 'all'
-                    ? `No hay velas asignadas a "${group.name}" todavía.`
+                    ? `No hay productos asignados a "${group.name}" todavía.`
                     : statusFilter === 'paused'
-                    ? `No hay velas pausadas en "${group.name}".`
+                    ? `No hay productos pausados en "${group.name}".`
                     : statusFilter === 'sold_out'
-                    ? `No hay velas agotadas en "${group.name}".`
-                    : `No hay velas activas en "${group.name}".`}
+                    ? `No hay productos agotados en "${group.name}".`
+                    : `No hay productos activos en "${group.name}".`}
                 </p>
                 {statusFilter === 'all' && (
                   <button
@@ -835,7 +835,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                     onClick={() => handleOpenNew(group.id)}
                     className="px-3 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg hover:bg-emerald-900 transition-colors"
                   >
-                    Agregar vela a esta agrupación
+                    Agregar producto a esta agrupación
                   </button>
                 )}
               </div>
@@ -910,7 +910,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                               type="button"
                               onClick={() => handleEdit(prod)}
                               className="p-1 text-stone-600 hover:text-stone-900 hover:bg-white rounded transition-colors cursor-pointer"
-                              title="Editar vela"
+                              title="Editar producto"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
@@ -918,7 +918,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                               type="button"
                               onClick={() => handleDuplicateProduct(prod)}
                               className="p-1 text-stone-600 hover:text-stone-900 hover:bg-white rounded transition-colors cursor-pointer"
-                              title="Duplicar vela"
+                              title="Duplicar producto"
                             >
                               <Copy className="w-3.5 h-3.5" />
                             </button>
@@ -926,7 +926,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                               type="button"
                               onClick={() => handleDeleteProduct(prod.id)}
                               className="p-1 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                              title="Eliminar vela"
+                              title="Eliminar producto"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1069,7 +1069,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                             value={prod.groupId || group.id}
                             onChange={(e) => handleMoveProductToGroup(prod.id, e.target.value)}
                             className="px-2 py-1 text-xs bg-white border border-stone-200 rounded-lg text-stone-700 hover:border-stone-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none max-w-[130px] truncate cursor-pointer font-medium shadow-2xs"
-                            title="Cambiar agrupación de esta vela"
+                            title="Cambiar agrupación de este producto"
                           >
                             {currentGroups.map((g) => (
                               <option key={g.id} value={g.id}>
@@ -1090,7 +1090,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
 
       {/* Modal for adding/editing product */}
       <ProductFormModal
-        key={editingProduct ? editingProduct.id : `new-candle-modal-${modalDefaultGroupId}`}
+        key={editingProduct ? editingProduct.id : `new-product-modal-${modalDefaultGroupId}`}
         isOpen={isModalOpen}
         product={editingProduct}
         onClose={() => setIsModalOpen(false)}
@@ -1127,8 +1127,8 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                   </h3>
                   <p className="text-xs text-stone-500">
                     {discountModalTarget === 'catalog'
-                      ? `Aplica a las ${catalog.products.length} velas del catálogo`
-                      : `Aplica a las ${catalog.products.filter((p) => (p.groupId || currentGroups[0]?.id) === discountModalTarget).length} velas de este grupo`}
+                      ? `Aplica a los ${catalog.products.length} productos del catálogo`
+                      : `Aplica a los ${catalog.products.filter((p) => (p.groupId || currentGroups[0]?.id) === discountModalTarget).length} productos de este grupo`}
                   </p>
                 </div>
               </div>

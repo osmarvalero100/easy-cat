@@ -19,7 +19,7 @@ export const CatalogBackCoverPage: React.FC<CatalogBackCoverPageProps> = ({
   const { palette } = theme;
 
   const [isEditingFooter, setIsEditingFooter] = useState(false);
-  const defaultFooter = `© ${catalog.editionYear || '2026'} ${catalog.brandName || 'GAOS Candles'} · Hecho con amor artesanal`;
+  const defaultFooter = `© ${catalog.editionYear || '2026'} ${catalog.brandName || 'Mi Marca'} · Hecho con dedicación artesanal`;
   const currentFooter = catalog.footerText ?? defaultFooter;
   const [tempFooter, setTempFooter] = useState(currentFooter);
 
@@ -131,7 +131,7 @@ export const CatalogBackCoverPage: React.FC<CatalogBackCoverPageProps> = ({
               >
                 1
               </span>
-              <span>Elige tus velas favoritas y verifica las medidas y aromas disponibles.</span>
+              <span>Elige tus productos favoritos y verifica las medidas y opciones disponibles.</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span

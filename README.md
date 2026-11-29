@@ -2,7 +2,7 @@
 
 **Easy Cat** (El *Cat* es de Catálogo) es una plataforma full-stack para la creación, personalización, gestión y publicación de catálogos interactivos de alta gama inspirados en el diseño editorial de revistas de lujo (formato A4).
 
-Especialmente diseñado para artesanos, creadores de velas aromáticas, productos botánicos y marcas de temporada con soporte para múltiples emprendimientos y conexión con Inteligencia Artificial (*Bring Your Own Key*).
+Diseñado para artesanos, marcas de moda, calzado, cerámica, joyería, cosmética, gastronomía, decoración y cualquier tipo de emprendimiento o producto físico/digital, con soporte multi-proyecto y conexión con Inteligencia Artificial (*Bring Your Own Key*).
 
 Construido con **Next.js 16 (Turbopack)**, **React 19**, **TypeScript**, **Tailwind CSS** y **MySQL 8.0**.
 
@@ -29,9 +29,9 @@ Construido con **Next.js 16 (Turbopack)**, **React 19**, **TypeScript**, **Tailw
 - Selectores de color en vivo, tipografías serif editoriales y portadas artísticas.
 
 ### 3. 📐 Indicador Visual de Dimensiones & Ficha Técnica
-- **Silueta gráfica interactiva:** Dibuja a escala proporcional la forma con su mecha y llama.
+- **Marco de escala arquitectónico:** Dibuja a escala proporcional la forma del producto con cotas de dimensión precisas.
 - **Líneas de cota vectoriales:** Muestra claramente el **Alto (↕ cm)** y el **Ancho / Diámetro (↔ cm)**.
-- Muestrario de colores (swatches), etiquetas de aromas y lista detallada de "Qué incluye" el producto o empaque.
+- Muestrario de colores (swatches), etiquetas de detalles/atributos y lista detallada de "Qué incluye" el producto o empaque.
 
 ### 4. 🤖 Asistente de Redacción e Inteligencia Artificial (BYOK)
 - Modelo **Bring Your Own Key**: Conecta tu propia suscripción o clave API (OpenAI GPT-4o, Google Gemini, Anthropic Claude u OpenRouter).
@@ -136,4 +136,4 @@ src/
 
 ## 📄 Licencia
 
-Distribuido bajo licencia MIT. Desarrollado para artesanos y marcas de velas y productos de temporada.
+Distribuido bajo licencia MIT. Desarrollado para emprendedores, diseñadores y marcas de cualquier nicho comercial.

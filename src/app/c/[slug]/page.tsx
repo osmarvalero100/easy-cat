@@ -31,7 +31,7 @@ export async function generateMetadata(
 
   const brandName = catalog?.brandName?.trim() || '';
   const title = catalog?.title?.trim() || '';
-  const htmlTitle = [brandName, title].filter(Boolean).join(' - ') || 'Catálogo de Velas Artesanales';
+  const htmlTitle = [brandName, title].filter(Boolean).join(' - ') || 'Catálogo de Productos';
   const description = catalog?.introText?.trim() || '';
 
   return {

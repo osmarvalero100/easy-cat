@@ -115,7 +115,7 @@ export async function initDatabase(): Promise<void> {
         cover_image LONGTEXT,
         intro_text TEXT,
         featured_section_title VARCHAR(255) DEFAULT 'Colección Destacada',
-        regular_section_title VARCHAR(255) DEFAULT 'Velas & Aromas',
+        regular_section_title VARCHAR(255) DEFAULT 'Colección General',
         footer_text VARCHAR(255) NULL,
         product_groups JSON NULL,
         theme_config JSON NOT NULL,
@@ -642,7 +642,7 @@ export async function getCatalogByIdOrSlug(idOrSlug: string, userId?: number): P
     coverImage: cat.cover_image || '',
     introText: cat.intro_text || '',
     featuredSectionTitle: cat.featured_section_title || 'Colección Destacada',
-    regularSectionTitle: cat.regular_section_title || 'Velas & Aromas',
+    regularSectionTitle: cat.regular_section_title || 'Colección General',
     footerText: cat.footer_text || undefined,
     productGroups: cat.product_groups
       ? (typeof cat.product_groups === 'string' ? JSON.parse(cat.product_groups) : cat.product_groups)
@@ -748,7 +748,7 @@ export async function saveCatalog(catalog: Catalog, userId: number): Promise<Cat
         catalog.coverImage || '',
         catalog.introText || '',
         catalog.featuredSectionTitle || 'Colección Destacada',
-        catalog.regularSectionTitle || 'Velas & Aromas',
+        catalog.regularSectionTitle || 'Colección General',
         catalog.footerText || null,
         catalog.productGroups ? JSON.stringify(catalog.productGroups) : null,
         JSON.stringify(catalog.theme),

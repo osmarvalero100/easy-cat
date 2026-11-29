@@ -58,7 +58,7 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
               type="text"
               value={catalog.brandName}
               onChange={(e) => onChange({ ...catalog, brandName: e.target.value })}
-              placeholder="Ej. GAOS CANDLES"
+              placeholder="Ej. Mi Marca"
               className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             />
           </div>
@@ -98,7 +98,7 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
             type="text"
             value={catalog.subtitle}
             onChange={(e) => onChange({ ...catalog, subtitle: e.target.value })}
-            placeholder="Velas Aromáticas Vertidas a Mano · Edición Especial Festiva"
+            placeholder="Colección Exclusiva · Edición Especial"
             className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
           />
         </div>
@@ -124,7 +124,7 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
               Categoría / Enlace de la URL (Slug)
             </span>
             <span className="text-[10px] text-stone-400 font-mono">
-              /c/{catalog.slug || 'velas'}
+              /c/{catalog.slug || 'catalogo'}
             </span>
           </label>
           <div className="flex items-center rounded-lg border border-stone-300 bg-stone-50 overflow-hidden focus-within:ring-2 focus-within:ring-emerald-600 focus-within:border-emerald-600">
@@ -141,12 +141,12 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
                   .replace(/[^a-z0-9-_]/g, '');
                 onChange({ ...catalog, slug: formatted });
               }}
-              placeholder="velas-navidad-2026"
+              placeholder="catalogo-navidad-2026"
               className="flex-1 px-3 py-2 text-xs font-mono bg-white focus:outline-none"
             />
           </div>
           <p className="text-[11px] text-stone-400 mt-1">
-            Define la dirección web de tu catálogo para compartir con clientes (ejemplo: <span className="font-mono text-stone-600">velas-navidad-2026</span>, <span className="font-mono text-stone-600">boda-sofia</span> o <span className="font-mono text-stone-600">aromas-otono</span>).
+            Define la dirección web de tu catálogo para compartir con clientes (ejemplo: <span className="font-mono text-stone-600">catalogo-navidad-2026</span>, <span className="font-mono text-stone-600">moda-verano</span> o <span className="font-mono text-stone-600">coleccion-artesanal</span>).
           </p>
         </div>
 
@@ -171,7 +171,7 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
             rows={3}
             value={catalog.introText}
             onChange={(e) => onChange({ ...catalog, introText: e.target.value })}
-            placeholder="Explica a tus clientes el proceso artesanal de tus velas, las ceras naturales empleadas y la magia del producto..."
+            placeholder="Explica a tus clientes la historia de tu marca, el proceso artesanal, los materiales empleados y la dedicación en cada producto..."
             className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
           />
         </div>
@@ -300,7 +300,7 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
           Títulos de Secciones en el Catálogo
         </label>
         <p className="text-xs text-stone-500">
-          Personaliza los encabezados que aparecen en la parte superior de las páginas de velas en el catálogo.
+          Personaliza los encabezados que aparecen en la parte superior de las páginas de productos en el catálogo.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -328,14 +328,14 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
             </label>
             <input
               type="text"
-              value={catalog.regularSectionTitle ?? 'Velas & Aromas'}
+              value={catalog.regularSectionTitle ?? 'Colección General'}
               onChange={(e) =>
                 onChange({
                   ...catalog,
                   regularSectionTitle: e.target.value,
                 })
               }
-              placeholder="Velas & Aromas"
+              placeholder="Colección General"
               className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             />
           </div>
@@ -419,7 +419,7 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
                   contact: { ...catalog.contact, instagram: e.target.value },
                 })
               }
-              placeholder="@tumarca.velas"
+              placeholder="@tumarca"
               className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             />
           </div>
@@ -610,14 +610,14 @@ export const BrandContactEditor: React.FC<BrandContactEditorProps> = ({
           </label>
           <input
             type="text"
-            value={catalog.footerText ?? `© ${catalog.editionYear || '2026'} ${catalog.brandName || 'GAOS Candles'} · Hecho con amor artesanal`}
+            value={catalog.footerText ?? `© ${catalog.editionYear || '2026'} ${catalog.brandName || 'Mi Marca'} · Hecho con dedicación artesanal`}
             onChange={(e) =>
               onChange({
                 ...catalog,
                 footerText: e.target.value,
               })
             }
-            placeholder={`© ${catalog.editionYear || '2026'} ${catalog.brandName || 'GAOS Candles'} · Hecho con amor artesanal`}
+            placeholder={`© ${catalog.editionYear || '2026'} ${catalog.brandName || 'Mi Marca'} · Hecho con dedicación artesanal`}
             className="w-full px-3 py-2 text-xs border rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
           />
           <p className="text-[11px] text-stone-400 mt-1">

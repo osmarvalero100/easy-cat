@@ -45,10 +45,10 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
     const message = product.isSoldOut
       ? encodeURIComponent(
-          `¡Hola! Vi en su catálogo "${catalog.title}" la vela *${product.name}* y veo que figura como Agotada. ¿Tienen fecha estimada de disponibilidad o reposición?`
+          `¡Hola! Vi en su catálogo "${catalog.title}" el producto *${product.name}* y veo que figura como Agotado. ¿Tienen fecha estimada de disponibilidad o reposición?`
         )
       : encodeURIComponent(
-          `¡Hola! Vi su catálogo "${catalog.title}" y me interesa ordenar la vela: *${product.name}* (Precio: ${priceText}). ¿Tienen disponibilidad?`
+          `¡Hola! Vi su catálogo "${catalog.title}" y me interesa ordenar el producto: *${product.name}* (Precio: ${priceText}). ¿Tienen disponibilidad?`
         );
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
   };
@@ -381,7 +381,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
                 }
               >
                 <MessageCircle className={`w-4 h-4 ${product.isSoldOut ? 'text-emerald-600' : ''}`} />
-                <span>{product.isSoldOut ? 'Agotado · Consultar reposición' : 'Pedir esta vela por WhatsApp'}</span>
+                <span>{product.isSoldOut ? 'Agotado · Consultar reposición' : 'Pedir por WhatsApp'}</span>
               </button>
             )}
           </div>

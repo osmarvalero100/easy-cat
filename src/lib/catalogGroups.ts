@@ -12,19 +12,19 @@ export function normalizeProductGroups(catalog: Catalog): ProductGroup[] {
 
   // Backward compatibility fallback for legacy catalogs
   const featuredTitle = catalog.featuredSectionTitle?.trim() || 'Colección Destacada';
-  const regularTitle = catalog.regularSectionTitle?.trim() || 'Velas & Aromas';
+  const regularTitle = catalog.regularSectionTitle?.trim() || 'Colección General';
 
   if (catalog.products && catalog.products.length > 2) {
     return [
       {
         id: 'group-default-1',
         name: featuredTitle,
-        subtitle: 'Piezas artesanales de autor',
+        subtitle: 'Piezas destacadas de autor',
       },
       {
         id: 'group-default-2',
         name: regularTitle,
-        subtitle: 'Aromas botánicos & colecciones clásicas',
+        subtitle: 'Nuestra selección esencial',
       },
     ];
   }
@@ -33,7 +33,7 @@ export function normalizeProductGroups(catalog: Catalog): ProductGroup[] {
     {
       id: 'group-default-1',
       name: featuredTitle,
-      subtitle: 'Piezas artesanales de autor',
+      subtitle: 'Piezas destacadas de autor',
     },
   ];
 }

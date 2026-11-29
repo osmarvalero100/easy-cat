@@ -130,10 +130,10 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
 
     const message = product.isSoldOut
       ? encodeURIComponent(
-          `¡Hola! Vi en el catálogo "${catalog.title}" la vela *${product.name}* y veo que figura como Agotada. ¿Tienen fecha estimada de reposición o disponibilidad?`
+          `¡Hola! Vi en el catálogo "${catalog.title}" el producto *${product.name}* y veo que figura como Agotado. ¿Tienen fecha estimada de reposición o disponibilidad?`
         )
       : encodeURIComponent(
-          `¡Hola! Vi el catálogo "${catalog.title}" y deseo ordenar la vela: *${product.name}* (${priceText}). ¿Podrían darme más información?`
+          `¡Hola! Vi el catálogo "${catalog.title}" y deseo ordenar el producto: *${product.name}* (${priceText}). ¿Podrían darme más información?`
         );
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
   };
@@ -363,14 +363,14 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
               {catalog.introText}
             </p>
 
-            {/* Scent & Candle Search Bar */}
+            {/* Product & Attribute Search Bar */}
             <div className="relative max-w-md mx-auto mb-4">
               <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-stone-400" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar por vela o aroma (ej. Vainilla, Pino...)"
+                placeholder="Buscar por producto, referencia o atributo..."
                 className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-white border border-stone-300 rounded-full shadow-2xs focus:ring-2 focus:ring-emerald-600 focus:outline-none"
               />
             </div>
@@ -433,7 +433,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
             if (totalMatches === 0) {
               return (
                 <div className="text-center py-12 text-stone-500">
-                  <p className="text-sm">No se encontraron velas que coincidan con la búsqueda.</p>
+                  <p className="text-sm">No se encontraron productos que coincidan con la búsqueda.</p>
                 </div>
               );
             }
@@ -464,27 +464,27 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                           )}
                         </div>
                         <span className="text-[11px] font-mono text-stone-500">
-                          {prods.length} {prods.length === 1 ? 'vela' : 'velas'}
+                          {prods.length} {prods.length === 1 ? 'producto' : 'productos'}
                         </span>
                       </div>
 
                       {/* Cards Grid for this Section */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {prods.map((candle) => (
+                        {prods.map((product) => (
                           <div
-                            key={candle.id}
+                            key={product.id}
                             className="group flex flex-col bg-white rounded-xl border border-stone-200 p-4 shadow-2xs hover:shadow-lg transition-all"
                           >
                             {/* Image */}
                             <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-stone-100 mb-3 border border-stone-100">
                               <img
-                                src={candle.image}
-                                alt={candle.name}
+                                src={product.image}
+                                alt={product.name}
                                 className={`w-full h-full object-cover group-hover:scale-103 transition-transform duration-500 ${
-                                  candle.isSoldOut ? 'opacity-80 grayscale-20' : ''
+                                  product.isSoldOut ? 'opacity-80 grayscale-20' : ''
                                 }`}
                               />
-                              {candle.isSoldOut && (
+                              {product.isSoldOut && (
                                 <>
                                   <div className="absolute inset-0 bg-stone-900/20 pointer-events-none" />
                                   <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-stone-900/95 text-white shadow-md z-20 flex items-center gap-1.5 backdrop-blur-xs border border-white/20">
@@ -493,17 +493,17 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                                   </span>
                                 </>
                               )}
-                              {candle.originalPrice && candle.originalPrice > candle.price && !candle.isSoldOut && (
+                              {product.originalPrice && product.originalPrice > product.price && !product.isSoldOut && (
                                 <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-600 text-white shadow-md z-10">
-                                  {candle.discountLabel || `-${Math.round(((candle.originalPrice - candle.price) / candle.originalPrice) * 100)}% OFF`}
+                                  {product.discountLabel || `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF`}
                                 </span>
                               )}
-                              {candle.originalPrice && candle.originalPrice > candle.price && candle.isSoldOut && (
+                              {product.originalPrice && product.originalPrice > product.price && product.isSoldOut && (
                                 <span className="absolute top-10 left-2.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-rose-600/90 text-white shadow-md z-10">
-                                  {candle.discountLabel || `-${Math.round(((candle.originalPrice - candle.price) / candle.originalPrice) * 100)}% OFF`}
+                                  {product.discountLabel || `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF`}
                                 </span>
                               )}
-                              {candle.isSeasonalSpecial && (
+                              {product.isSeasonalSpecial && (
                                 <span
                                   className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white shadow-xs z-10"
                                   style={{ backgroundColor: catalog.theme.palette.primary }}
@@ -520,12 +520,12 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                                   className="font-serif text-base font-semibold leading-tight"
                                   style={{ color: catalog.theme.palette.primary }}
                                 >
-                                  {candle.name}
+                                  {product.name}
                                 </h4>
                                 <div className="flex flex-col items-end shrink-0">
-                                  {candle.originalPrice && candle.originalPrice > candle.price && (
+                                  {product.originalPrice && product.originalPrice > product.price && (
                                     <span className="text-xs line-through text-stone-400 font-serif leading-none mb-0.5">
-                                      {catalog.theme.currencySymbol}{candle.originalPrice.toLocaleString()}
+                                      {catalog.theme.currencySymbol}{product.originalPrice.toLocaleString()}
                                     </span>
                                   )}
                                   <div className="flex items-center gap-1.5">
@@ -534,76 +534,76 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                                       style={{ color: catalog.theme.palette.accent }}
                                     >
                                       {catalog.theme.currencySymbol}
-                                      {candle.price.toLocaleString()}
+                                      {product.price.toLocaleString()}
                                     </span>
-                                    {candle.originalPrice && candle.originalPrice > candle.price && (
+                                    {product.originalPrice && product.originalPrice > product.price && (
                                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                                        -{Math.round(((candle.originalPrice - candle.price) / candle.originalPrice) * 100)}%
+                                        -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                                       </span>
                                     )}
                                   </div>
                                 </div>
                               </div>
-                              {candle.sku && (
+                              {product.sku && (
                                 <span className="text-[10px] font-mono uppercase text-stone-400">
-                                  Ref: {candle.sku}
+                                  Ref: {product.sku}
                                 </span>
                               )}
                             </div>
 
                             <p className="text-xs text-stone-600 leading-relaxed mb-3 line-clamp-3">
-                              {candle.description}
+                              {product.description}
                             </p>
 
                             {/* Visual Dimension Indicator */}
                             <div className="mb-3">
                               <VisualDimensionIndicator
-                                heightCm={candle.heightCm}
-                                widthCm={candle.widthCm}
+                                heightCm={product.heightCm}
+                                widthCm={product.widthCm}
                                 color={catalog.theme.palette.primary}
                               />
                             </div>
 
-                            {/* Fragrances */}
-                            {candle.fragrances && candle.fragrances.length > 0 && (
+                            {/* Fragrances / Attributes */}
+                            {product.fragrances && product.fragrances.length > 0 && (
                               <div className="mb-2.5">
                                 <FragranceBadgeList
-                                  fragrances={candle.fragrances}
+                                  fragrances={product.fragrances}
                                   color={catalog.theme.palette.primary}
                                 />
                               </div>
                             )}
 
                             {/* Colors */}
-                            {candle.colors && candle.colors.length > 0 && (
+                            {product.colors && product.colors.length > 0 && (
                               <div className="mb-2.5">
-                                <ColorSwatchList colors={candle.colors} />
+                                <ColorSwatchList colors={product.colors} />
                               </div>
                             )}
 
                             {/* Includes */}
-                            {(catalog.theme.showIncludes ?? true) && candle.includes && candle.includes.length > 0 && (
+                            {(catalog.theme.showIncludes ?? true) && product.includes && product.includes.length > 0 && (
                               <div className="mb-3">
                                 <IncludesBadgeList
-                                  includes={candle.includes}
+                                  includes={product.includes}
                                   color={catalog.theme.palette.primary}
                                 />
                               </div>
                             )}
 
-                            {/* Burn time */}
-                            {candle.burnTimeHours && (
+                            {/* Duration / Burn time if present */}
+                            {product.burnTimeHours && (
                               <div className="text-[11px] text-stone-500 flex items-center gap-1 mb-4 pt-1 border-t border-stone-100">
                                 <Clock className="w-3.5 h-3.5" />
-                                <span>~{candle.burnTimeHours} horas de duración</span>
+                                <span>~{product.burnTimeHours} horas de duración</span>
                               </div>
                             )}
 
                             {/* Order via WhatsApp */}
-                            {candle.isSoldOut ? (
+                            {product.isSoldOut ? (
                               <button
                                 type="button"
-                                onClick={() => handleOrderWhatsApp(candle)}
+                                onClick={() => handleOrderWhatsApp(product)}
                                 className="mt-auto w-full py-2 px-3 rounded-lg text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
                               >
                                 <MessageCircle className="w-4 h-4 text-emerald-600" />
@@ -612,7 +612,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => handleOrderWhatsApp(candle)}
+                                onClick={() => handleOrderWhatsApp(product)}
                                 className="mt-auto w-full py-2 px-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-1.5 shadow-2xs hover:opacity-90 active:scale-98 transition-all cursor-pointer"
                                 style={{ backgroundColor: '#25D366' }}
                               >

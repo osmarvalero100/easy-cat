@@ -5,7 +5,7 @@ import { ProductListEditor } from './ProductListEditor';
 import { BrandContactEditor } from './BrandContactEditor';
 import { SAMPLE_CANDLES } from '../../data/defaultCatalog';
 import { SEASONAL_PRESETS } from '../../data/seasonalThemes';
-import { Palette, Flame, BookOpen } from 'lucide-react';
+import { Palette, Package, BookOpen } from 'lucide-react';
 
 interface CatalogEditorProps {
   catalog: Catalog;
@@ -35,7 +35,7 @@ export const CatalogEditor: React.FC<CatalogEditorProps> = ({
     const samples = SAMPLE_CANDLES[season] || SAMPLE_CANDLES.navidad;
     if (
       confirm(
-        `¿Deseas reemplazar las velas actuales por la colección de muestra de "${presetName}"?`
+        `¿Deseas reemplazar los productos actuales por la colección de muestra de "${presetName}"?`
       )
     ) {
       onChange({
@@ -65,8 +65,8 @@ export const CatalogEditor: React.FC<CatalogEditorProps> = ({
               : 'border-transparent text-stone-500 hover:text-stone-900'
           }`}
         >
-          <Flame className="w-3.5 h-3.5" />
-          <span>Velas & Productos</span>
+          <Package className="w-3.5 h-3.5" />
+          <span>Productos</span>
           <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-stone-100 text-stone-700 font-mono">
             {catalog.products.length}
           </span>

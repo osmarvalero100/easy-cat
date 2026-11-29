@@ -25,7 +25,7 @@ export const ShareUrlModal: React.FC<ShareUrlModalProps> = ({
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const origin = window.location.origin;
-      const cleanUrl = `${origin}/c/${catalog.slug || 'velas'}`;
+      const cleanUrl = `${origin}/c/${catalog.slug || 'catalogo'}`;
       setShareUrl(cleanUrl);
     }
   }, [catalog]);
@@ -115,7 +115,7 @@ export const ShareUrlModal: React.FC<ShareUrlModalProps> = ({
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-stone-500 px-1">
-            <span>Identificador / Slug: <strong className="font-mono text-emerald-800">{catalog.slug || 'velas'}</strong></span>
+            <span>Identificador / Slug: <strong className="font-mono text-emerald-800">{catalog.slug || 'catalogo'}</strong></span>
             <span className="text-[10px] text-stone-400">Modificable en «Portada & Datos»</span>
           </div>
 
@@ -146,7 +146,7 @@ export const ShareUrlModal: React.FC<ShareUrlModalProps> = ({
         <div className="mt-5 pt-3 border-t border-stone-200 text-[11px] text-stone-500 flex items-start gap-2">
           <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
           <span>
-            Los clientes abren el enlace directamente en su celular o laptop sin instalar nada, exploran tus velas con medidas exactas y fotos HD, y te envían el pedido por WhatsApp con un solo botón.
+            Los clientes abren el enlace directamente en su celular o laptop sin instalar nada, exploran tus productos con medidas exactas y fotos HD, y te envían el pedido por WhatsApp con un solo botón.
           </span>
         </div>
       </div>

@@ -55,26 +55,35 @@ export async function POST(request: Request) {
 
     if (task === 'product_description') {
       systemPrompt =
-        'Eres un redactor editorial de lujo especializado en catálogos y marcas artesanales (estilo Kinfolk, Cereal, Vogue Living). Escribe descripciones sensoriales, evocadoras y concisas (máximo 45 palabras) ideales para diagramación A4 sin romper el diseño.';
+        'Eres un redactor editorial y copywriter comercial de lujo especializado en catálogos y marcas (estilo Kinfolk, Cereal, Vogue, Zara Home). Escribe descripciones sensoriales, evocadoras, persuasivas y concisas (máximo 45 palabras) ideales para diagramación A4 sin romper el diseño. Te adaptas con total precisión al tipo y categoría de producto indicado (moda, textil, velas, cerámica, joyería, cosmética, papelería, gourmet, etc.) sin asumir ni forzar categorías no solicitadas.';
       userPrompt = `Genera una descripción sensorial y elegante para este producto:
-Nombre: ${payload.name}
-Aromas / Notas olfativas: ${(payload.fragrances || []).join(', ') || 'No especificado'}
-Tipo de cera / Material: ${payload.waxType || 'Cera vegetal'}
-Estilo de la marca: ${payload.brandName || 'Artesanal y Botánico'}
+Nombre del producto: ${payload.name}
+Detalles / Notas / Atributos: ${(payload.fragrances || []).join(', ') || 'No especificado'}
+Material o Composición: ${payload.waxType || payload.material || 'No especificado'}
+Estilo de la marca: ${payload.brandName || 'Artesanal y de autor'}
+
+REGLAS CRÍTICAS:
+1. Redacta una descripción sensorial y elegante de máximo 45 palabras.
+2. ADAPTACIÓN AL PRODUCTO (CERO SESGO): Enfócate estrictamente en el producto indicado en el nombre y atributos (por ejemplo: si es un saco o prenda de vestir, describe la textura del tejido, calidez y estilo; NUNCA hables de cera, aromas de quemado ni velas a menos que el producto sea efectivamente una vela).
+3. Sugiere 3 atributos o notas destacadas acordes a este producto.
 
 Responde en formato JSON con la siguiente estructura exacta:
 {
-  "description": "Texto sensorial elegante de max 45 palabras",
-  "suggestedFragrances": ["nota 1", "nota 2", "nota 3"],
-  "burnTimeHours": 45
+  "description": "Texto sensorial elegante de max 45 palabras enfocado estrictamente en este producto",
+  "suggestedFragrances": ["atributo o nota destacada 1", "atributo o nota destacada 2", "atributo o nota destacada 3"],
+  "suggestedAttributes": ["atributo destacado 1", "atributo destacado 2", "atributo destacado 3"]
 }`;
     } else if (task === 'intro_text') {
       systemPrompt =
-        'Eres el director creativo de una editorial de diseño y marcas artesanales. Redactas manifiestos de bienvenida y notas del fundador.';
+        'Eres el director creativo de una editorial de diseño y marcas de autor. Redactas manifiestos de bienvenida y notas de presentación de colección para catálogos comerciales y artesanales de cualquier rubro (moda, hogar, velas, papelería, gastronomía, diseño textil, etc.).';
       userPrompt = `Escribe un texto editorial de bienvenida y manifiesto para la portada/página introductoria de este catálogo:
 Marca: ${payload.brandName}
-Temporada o Colección: ${payload.seasonTag || payload.title}
-Enfoque: ${payload.philosophy || 'Velas vertidas a mano, ingredientes puros, calidez y memoria sensorial'}
+Temporada o Colección: ${payload.seasonTag || payload.title || 'Colección Actual'}
+Enfoque o Filosofía: ${payload.philosophy || 'Diseño de autor, calidad artesanal, dedicación en cada detalle y pasión por crear piezas únicas.'}
+
+REGLAS CRÍTICAS:
+1. Respeta fielmente el rubro y la filosofía de la marca.
+2. NO asumas ni menciones velas ni ningún producto en particular a menos que el enfoque o el título lo indiquen explícitamente.
 
 Responde en formato JSON con:
 {
@@ -82,11 +91,17 @@ Responde en formato JSON con:
 }`;
     } else if (task === 'batch_extract') {
       systemPrompt =
-        'Eres un extractor estructurado de datos de catálogo comercial. Analizas texto desordenado (de WhatsApp, notas o listas de precios) y extraes productos limpios en formato JSON.';
+        'Eres un extractor estructurado de datos de catálogo comercial. Analizas texto desordenado (de WhatsApp, notas o listas de precios) de cualquier rubro (ropa, calzado, velas, accesorios, decoración, alimentos, etc.) y extraes productos limpios en formato JSON.';
       userPrompt = `Extrae la lista de productos del siguiente texto:
 """
 ${payload.rawText}
 """
+
+REGLAS:
+- Extrae cada producto con su nombre limpio, precio numérico y breve descripción.
+- Si el texto incluye medidas (alto/ancho en cm), extráelas en heightCm y widthCm numéricos.
+- Si incluye atributos, notas, variantes o materiales, inclúyelos en "fragrances" o "attributes" como arreglo de strings.
+- NO agregues datos inventados de velas (como cera o tiempo de quemado) a productos que no sean velas.
 
 Responde únicamente un JSON con la estructura:
 {
@@ -97,32 +112,35 @@ Responde únicamente un JSON con la estructura:
       "description": "Breve descripción",
       "heightCm": 10,
       "widthCm": 7,
-      "fragrances": ["Aroma 1", "Aroma 2"]
+      "fragrances": ["Característica o variante 1", "Característica o variante 2"]
     }
   ]
 }`;
     } else if (task === 'cover_image') {
       systemPrompt =
-        'Eres un Director de Arte y Fotógrafo Comercial galardonado de editoriales de lujo (estilo Kinfolk, Cereal Magazine, Zara Home, Diptyque). Diseñas prompts visuales maestros para generadores de imágenes fotorrealistas de alta gama.';
-      userPrompt = `Diseña un prompt fotográfico maestro en INGLÉS para la portada horizontal (proporción 12:7 o 16:9) de un catálogo editorial de alta gama.
+        'Eres un Director de Arte y Fotógrafo Comercial galardonado para editoriales y catálogos de lujo (estilo Kinfolk, Cereal Magazine, Vogue, Architectural Digest, Zara Home). Diseñas prompts fotográficos maestros en INGLÉS para generadores de imágenes fotorrealistas de alta gama.';
+      userPrompt = `Diseña un prompt fotográfico maestro en INGLÉS para la portada horizontal (proporción 12:7 o 16:9) de un catálogo comercial o editorial de alta gama.
 
-Contexto del catálogo:
-- Marca: ${payload.brandName || 'Artesanal y Botánico'}
-- Título o Colección: ${payload.catalogTitle || 'Catálogo Editorial'}
-- Temporada o Estética: ${payload.seasonTag || 'Minimalista y Sensorial'}
-- Idea del usuario: ${payload.userIdea || 'Bodegón botánico con velas artesanales sobre mármol o lino con luz natural cálida'}
+INFORMACIÓN DEL CATÁLOGO:
+- Idea o Instrucción del usuario: ${payload.userIdea || 'Bodegón fotográfico editorial de alta gama con iluminación natural suave'}
+- Marca: ${payload.brandName || 'Marca de Autor'}
+- Temporada o Colección: ${payload.seasonTag || payload.catalogTitle || 'Colección Actual'}
 
 REGLAS CRÍTICAS PARA EL PROMPT DE IMAGEN:
-1. Debe estar 100% en INGLÉS.
-2. Composición: Fotografía editorial horizontal, bodegón de estudio o ambiente acogedor, velas artesanales con acabados puros (cera de soya o abeja), texturas nobles (mármol travertino, lino lavado, cerámica mate, madera noble), iluminación natural suave matutina o de hora dorada, sombras suaves y poéticas.
-3. Especificaciones técnicas: Shot on Hasselblad medium format, 35mm lens, f/2.8, shallow depth of field, natural soft light, hyper-realistic, 8k resolution, cinematic grain, clean negative space.
-4. PROHIBIDO TOTALMENTE: NO texto, NO palabras, NO tipografías, NO logos, NO marcas de agua en la imagen (el catálogo pondrá los títulos de forma digital encima).
-5. Extensión: Entre 40 y 75 palabras.
+1. PRIORIDAD TOTAL A LA IDEA DEL USUARIO (CERO SESGO - REGLA FUNDAMENTAL):
+   - El sujeto visual principal DEBE corresponder con total exactitud a lo que el usuario pide en "Idea o Instrucción del usuario" (por ejemplo: si pide sacos navideños con estampados tradicionales, la imagen DEBE ser estrictamente de sacos/suéteres navideños de lana con estampados tradicionales; si pide ropa, calzado, vajilla, cerámica, joyería o velas, la imagen debe ser exactamente sobre ese producto o categoría).
+   - ESTÁ COMPLETAMENTE PROHIBIDO incluir velas, cera, llamas o candelabros a menos que el usuario lo haya solicitado explícitamente en su idea.
+   - Si la marca contiene la palabra "Candles" o "Velas" pero el usuario pide otro producto o temática (ejemplo: sacos navideños), IGNORA la referencia a velas y genera la imagen exclusivamente sobre lo que el usuario pidió.
+2. IDIOMA OBLIGATORIO: Debe estar 100% en INGLÉS.
+3. Composición: Fotografía editorial horizontal de portada, encuadre balanceado, bodegón de estudio o ambiente acogedor adaptado al producto del usuario, texturas nobles y reales (ej. lana tejida, lino, madera noble o el entorno adecuado al producto), iluminación natural suave matutina o de hora dorada, sombras suaves y poéticas, espacio negativo limpio para maquetación digital de títulos encima.
+4. Especificaciones técnicas: Shot on Hasselblad medium format, 50mm or 35mm lens, f/2.8, shallow depth of field, natural soft light, hyper-realistic, 8k resolution, cinematic grain, clean negative space.
+5. PROHIBIDO TOTALMENTE: NO texto, NO palabras, NO letras, NO tipografías, NO logos, NO marcas de agua en la imagen (el catálogo pondrá los títulos de forma digital encima).
+6. Extensión: Entre 45 y 75 palabras en inglés.
 
 Responde ÚNICAMENTE un JSON con esta estructura exacta:
 {
-  "imagePrompt": "Master photographic prompt in English...",
-  "conceptTitle": "Título corto y poético en español para el concepto (ej: Calidez Botánica en Travertino)",
+  "imagePrompt": "Master photographic prompt in English describing the exact requested subject...",
+  "conceptTitle": "Título corto y poético en español para el concepto (ej: Calidez Festiva Tradicional)",
   "aestheticSummary": "Breve explicación en español de 1-2 frases sobre la composición visual y la iluminación elegida"
 }`;
     } else {
@@ -325,11 +343,21 @@ Responde ÚNICAMENTE un JSON con esta estructura exacta:
       parsedResult = { raw: aiResultText };
     }
 
+    if (task === 'product_description') {
+      const descResult = parsedResult as any;
+      const attrs = descResult.suggestedAttributes || descResult.suggestedFragrances || [];
+      parsedResult = {
+        ...descResult,
+        suggestedFragrances: attrs,
+        suggestedAttributes: attrs,
+      };
+    }
+
     if (task === 'cover_image') {
       const artPrompt =
         (parsedResult as any).imagePrompt ||
         payload.userIdea ||
-        'Horizontal editorial photography of luxury artisanal candles on travertine stone warm natural morning sunlight Kinfolk aesthetic 35mm';
+        'Horizontal high-end commercial editorial catalog photography with natural lighting clean negative space 35mm';
       const seed = typeof payload.seed === 'number' ? payload.seed : Math.floor(Math.random() * 10000000);
       let imageUrl = '';
       let engine = 'Flux';
@@ -391,7 +419,7 @@ Responde ÚNICAMENTE un JSON con esta estructura exacta:
           imageUrl,
           promptUsed: artPrompt,
           conceptTitle: (parsedResult as any).conceptTitle || 'Composición Editorial',
-          aestheticSummary: (parsedResult as any).aestheticSummary || 'Bodegón botánico con iluminación natural suave',
+          aestheticSummary: (parsedResult as any).aestheticSummary || 'Composición visual editorial con iluminación natural suave',
           seed,
           engine,
         },

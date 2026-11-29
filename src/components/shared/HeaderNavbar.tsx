@@ -121,7 +121,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({
                 {catalog.title || 'Catálogo Activo'}
               </span>
               <span className="text-[10px] px-1 py-0.2 rounded bg-amber-950/60 text-amber-400 font-mono hidden md:inline">
-                {catalog.products.length} velas
+                {catalog.products.length} {catalog.products.length === 1 ? 'producto' : 'productos'}
               </span>
               <ChevronDown className="w-3 h-3 text-stone-400 ml-0.5 shrink-0" />
             </button>

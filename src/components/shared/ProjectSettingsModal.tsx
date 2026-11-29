@@ -223,7 +223,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Aura Velas & Botánica"
+              placeholder="Ej. Aura Estudio Creativo"
               className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30 focus:border-amber-900 transition"
             />
           </div>
@@ -237,7 +237,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ej. Taller artesanal de velas de soya botánicas y aromaterapia en pequeños lotes."
+              placeholder="Ej. Taller de diseño y productos artesanales en pequeños lotes."
               className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30 focus:border-amber-900 transition"
             />
           </div>
