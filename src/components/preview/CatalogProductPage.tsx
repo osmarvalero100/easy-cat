@@ -66,10 +66,10 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
     >
       {/* Page Header */}
       <div
-        className="relative z-10 pb-3 md:pb-4 border-b flex items-center justify-between"
+        className="relative z-10 pb-2.5 sm:pb-3 md:pb-4 border-b flex items-center justify-between gap-2.5 sm:gap-4"
         style={{ borderColor: palette.border }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
             className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center overflow-hidden border shadow-xs shrink-0"
             style={{
@@ -93,16 +93,17 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               </span>
             )}
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <span
-              className="text-[10px] md:text-xs font-semibold tracking-[0.2em] uppercase block"
+              className="text-[10px] md:text-xs font-semibold tracking-[0.2em] uppercase block truncate"
               style={{ color: palette.secondary }}
+              title={`${catalog.brandName} · ${catalog.seasonTag}`}
             >
               {catalog.brandName} · {catalog.seasonTag}
             </span>
-            <div className="flex items-center gap-2 mt-0.5 group">
+            <div className="flex items-center gap-2 mt-0.5 group min-w-0">
               {isEditingTitle && onUpdateSectionTitle && !isPrintMode ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 w-full max-w-xs">
                   <input
                     type="text"
                     value={tempTitle}
@@ -125,7 +126,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
                         setTempTitle(sectionTitle);
                       }
                     }}
-                    className="font-serif text-base sm:text-lg md:text-xl font-normal uppercase tracking-wide px-2 py-0.5 rounded border border-emerald-600 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 shadow-xs"
+                    className="font-serif text-base sm:text-lg md:text-xl font-normal uppercase tracking-wide px-2 py-0.5 rounded border border-emerald-600 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 shadow-xs w-full"
                   />
                   <button
                     type="button"
@@ -136,7 +137,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
                         onUpdateSectionTitle(tempTitle.trim());
                       }
                     }}
-                    className="p-1 rounded bg-emerald-700 text-white hover:bg-emerald-800"
+                    className="p-1 rounded bg-emerald-700 text-white hover:bg-emerald-800 shrink-0"
                     title="Guardar título"
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -145,7 +146,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               ) : (
                 <>
                   <h2
-                    className={`font-serif text-lg sm:text-xl md:text-2xl font-normal uppercase tracking-wide ${
+                    className={`font-serif text-lg sm:text-xl md:text-2xl font-normal uppercase tracking-wide truncate ${
                       onUpdateSectionTitle && !isPrintMode ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
                     }`}
                     style={{ color: palette.primary }}
@@ -155,7 +156,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
                         setIsEditingTitle(true);
                       }
                     }}
-                    title={onUpdateSectionTitle && !isPrintMode ? 'Clic para editar título' : undefined}
+                    title={sectionTitle}
                   >
                     {sectionTitle}
                   </h2>
@@ -166,7 +167,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
                         setTempTitle(sectionTitle);
                         setIsEditingTitle(true);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded transition-all print:hidden"
+                      className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded transition-all print:hidden shrink-0"
                       title="Editar título de esta sección"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -177,8 +178,8 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             </div>
           </div>
         </div>
-        <div className="text-right">
-          <span className="text-[11px] font-mono opacity-60">
+        <div className="text-right shrink-0">
+          <span className="text-[11px] sm:text-xs font-mono opacity-70 whitespace-nowrap block">
             Pág. {pageNumber} / {totalPages}
           </span>
         </div>
@@ -349,18 +350,18 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
       {/* Page Footer */}
       <div
-        className="relative z-10 pt-3 border-t flex justify-between items-center text-[10px] md:text-xs tracking-wider uppercase opacity-70"
+        className="relative z-10 pt-3 border-t flex justify-between items-center text-[10px] md:text-xs tracking-wider uppercase opacity-70 gap-2"
         style={{ borderColor: palette.border }}
       >
-        <span>{catalog.brandName}</span>
-        <span>
+        <span className="truncate min-w-0">{catalog.brandName}</span>
+        <span className="truncate min-w-0 text-center">
           {contact.whatsapp ||
             contact.instagram ||
             (contact.website ? contact.website.replace(/^https?:\/\//, '') : '') ||
             contact.facebook ||
             ''}
         </span>
-        <span>Página {pageNumber}</span>
+        <span className="shrink-0 whitespace-nowrap">Página {pageNumber}</span>
       </div>
     </div>
   );
