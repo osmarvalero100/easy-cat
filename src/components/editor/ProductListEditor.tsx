@@ -969,7 +969,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
                       <div className="min-w-0 flex-1 space-y-1">
                         {/* Title and Icon Action Buttons */}
                         <div className="flex items-start justify-between gap-1.5">
-                          <h5 className="text-xs sm:text-sm font-bold text-stone-900 line-clamp-1 leading-snug flex-1" title={prod.name}>
+                          <h5 className="text-xs sm:text-sm font-bold text-stone-900 leading-snug flex-1" title={prod.name}>
                             {prod.name}
                           </h5>
 

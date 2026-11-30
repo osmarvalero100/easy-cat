@@ -214,7 +214,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             <div className="flex flex-col gap-0.5 mb-1">
               <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-1 sm:gap-1.5">
                 <h3
-                  className="font-serif text-sm sm:text-base md:text-base font-medium leading-tight truncate"
+                  className="font-serif text-sm sm:text-base md:text-base font-medium leading-tight min-w-0 flex-1"
                   style={{ color: palette.primary }}
                   title={product.name}
                 >

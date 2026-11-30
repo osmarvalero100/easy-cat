@@ -489,7 +489,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                             <div className="flex flex-col gap-1 mb-2">
                               <div className="flex items-baseline justify-between gap-2">
                                 <h4
-                                  className="font-serif text-base font-semibold leading-tight"
+                                  className="font-serif text-base font-semibold leading-tight min-w-0 flex-1"
                                   style={{ color: catalog.theme.palette.primary }}
                                 >
                                   {product.name}
