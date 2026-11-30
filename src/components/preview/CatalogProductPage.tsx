@@ -56,7 +56,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
   return (
     <div
-      className={`catalog-page relative w-full min-h-0 md:aspect-[1/1.414] mx-auto p-4 sm:p-6 md:p-12 flex flex-col justify-between overflow-visible md:overflow-hidden ${
+      className={`catalog-page relative w-full min-h-0 md:aspect-[1/1.414] mx-auto p-4 sm:p-6 md:p-8 flex flex-col justify-between overflow-visible md:overflow-hidden ${
         isPrintMode ? 'shadow-none rounded-none aspect-[1/1.414] overflow-hidden' : 'shadow-xl rounded-sm'
       } print:shadow-none print:m-0 print:rounded-none print:aspect-[1/1.414] print:overflow-hidden`}
       style={{
@@ -184,18 +184,18 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
         </div>
       </div>
 
-      {/* Products Grid (2 products per editorial A4 page for high luxury presentation) */}
+      {/* Products Grid (up to 4 products per editorial A4 page in a 2x2 grid) */}
       <div
-        className={`relative z-10 my-2 md:my-auto py-1 grid ${
+        className={`relative z-10 my-1 md:my-auto py-1 grid ${
           isPrintMode ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'
-        } print:grid-cols-2 gap-4 md:gap-6 items-stretch w-full`}
+        } print:grid-cols-2 gap-3 sm:gap-3.5 md:gap-4 items-stretch w-full`}
       >
         {products.map((product) => (
           <div
             key={product.id}
-            className={`group flex flex-col h-full bg-white/70 ${
+            className={`group flex flex-col h-full bg-white/75 ${
               isPrintMode ? '' : 'backdrop-blur-xs'
-            } rounded-lg md:rounded-md border p-3.5 sm:p-4 shadow-2xs hover:shadow-md transition-all`}
+            } rounded-lg md:rounded-md border p-3 sm:p-3.5 shadow-2xs hover:shadow-md transition-all`}
             style={{
               borderColor: palette.border,
               backgroundColor: palette.cardBackground,
@@ -206,37 +206,38 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               product={product}
               paletteBorder={palette.border}
               isPrintMode={isPrintMode}
-              className="w-full aspect-[4/3] sm:aspect-square md:aspect-[4/3] max-h-[260px] sm:max-h-[280px] md:max-h-[300px] mb-2.5"
+              className="w-full aspect-[4/3] sm:aspect-square md:aspect-[16/10] max-h-[165px] sm:max-h-[185px] mb-2"
             />
 
             {/* Title & SKU & Price */}
-            <div className="flex flex-col gap-0.5 mb-1.5">
-              <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-1.5 sm:gap-2">
+            <div className="flex flex-col gap-0.5 mb-1">
+              <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-1 sm:gap-1.5">
                 <h3
-                  className="font-serif text-lg md:text-xl font-medium leading-tight"
+                  className="font-serif text-sm sm:text-base md:text-base font-medium leading-tight truncate"
                   style={{ color: palette.primary }}
+                  title={product.name}
                 >
                   {product.name}
                 </h3>
                 <div className="flex flex-col items-end shrink-0">
                   {product.originalPrice && product.originalPrice > product.price && (
                     <span
-                      className="text-xs line-through opacity-60 font-serif leading-none mb-0.5"
+                      className="text-[11px] line-through opacity-60 font-serif leading-none mb-0.5"
                       style={{ color: palette.textSecondary }}
                     >
                       {catalog.theme.currencySymbol}{product.originalPrice.toLocaleString()}
                     </span>
                   )}
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <span
-                      className="font-serif text-base md:text-lg font-bold whitespace-nowrap"
+                      className="font-serif text-sm sm:text-base font-bold whitespace-nowrap"
                       style={{ color: palette.accent || palette.primary }}
                     >
                       {catalog.theme.currencySymbol}
                       {product.price.toLocaleString()}
                     </span>
                     {product.originalPrice && product.originalPrice > product.price && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700">
                         -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                       </span>
                     )}
@@ -245,7 +246,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               </div>
 
               {product.sku && (
-                <span className="text-[10px] font-mono uppercase tracking-widest opacity-60">
+                <span className="text-[9px] font-mono uppercase tracking-widest opacity-60">
                   Ref: {product.sku}
                 </span>
               )}
@@ -253,7 +254,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Short Description */}
             <p
-              className="text-xs leading-relaxed opacity-85 mb-2 line-clamp-3 md:line-clamp-4"
+              className="text-[11px] sm:text-xs leading-relaxed opacity-85 mb-1.5 line-clamp-2 md:line-clamp-2"
               style={{ color: palette.textSecondary }}
             >
               {product.description}
@@ -261,7 +262,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Visual Dimension Indicator (Alto ↕ y Ancho ↔) */}
             {theme.showDimensionsVisual && ((Number(product.heightCm) > 0) || (Number(product.widthCm) > 0)) && (
-              <div className="mb-2">
+              <div className="mb-1.5">
                 <VisualDimensionIndicator
                   heightCm={product.heightCm}
                   widthCm={product.widthCm}
@@ -273,7 +274,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Fragrances Badges */}
             {theme.showFragrances && product.fragrances && product.fragrances.length > 0 && (
-              <div className="mb-2">
+              <div className="mb-1.5">
                 <FragranceBadgeList
                   fragrances={product.fragrances}
                   color={palette.primary}
@@ -283,14 +284,14 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Available Colors Swatches */}
             {theme.showColorSwatches && product.colors && product.colors.length > 0 && (
-              <div className="mb-2">
+              <div className="mb-1.5">
                 <ColorSwatchList colors={product.colors} />
               </div>
             )}
 
             {/* Included Items Badges */}
             {(theme.showIncludes ?? true) && product.includes && product.includes.length > 0 && (
-              <div className="mb-2">
+              <div className="mb-1.5">
                 <IncludesBadgeList
                   includes={product.includes}
                   color={palette.primary}
@@ -301,17 +302,17 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             {/* Extra Specs: Burn Time / Wax Type */}
             {(product.burnTimeHours || product.waxType) && (
               <div
-                className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 pt-1.5 border-t mb-2"
+                className="flex flex-wrap items-center gap-2.5 text-[10px] text-slate-500 pt-1 border-t mb-1.5"
                 style={{ borderColor: `${palette.border}80` }}
               >
                 {product.burnTimeHours && (
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> ~{product.burnTimeHours}h duración
+                    <Clock className="w-3 h-3" /> ~{product.burnTimeHours}h
                   </span>
                 )}
                 {product.waxType && (
                   <span className="flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" /> {product.waxType}
+                    <Sparkles className="w-3 h-3" /> {product.waxType}
                   </span>
                 )}
               </div>
@@ -319,11 +320,11 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Interactive WhatsApp Order Button (Omitted in PDF print) */}
             {!isPrintMode && contact.whatsapp && (
-              <div className="mt-auto pt-2.5">
+              <div className="mt-auto pt-2">
                 <button
                   type="button"
                   onClick={() => handleWhatsAppOrder(product)}
-                  className={`w-full py-2 px-3 rounded-lg md:rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs hover:opacity-90 active:scale-98 print:hidden ${
+                  className={`w-full py-1.5 px-2.5 rounded-md text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs hover:opacity-90 active:scale-98 print:hidden ${
                     product.isSoldOut
                       ? 'bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300'
                       : ''
@@ -337,8 +338,8 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
                         }
                   }
                 >
-                  <MessageCircle className={`w-4 h-4 ${product.isSoldOut ? 'text-emerald-600' : ''}`} />
-                  <span>{product.isSoldOut ? 'Agotado · Consultar reposición' : 'Pedir por WhatsApp'}</span>
+                  <MessageCircle className={`w-3.5 h-3.5 ${product.isSoldOut ? 'text-emerald-600' : ''}`} />
+                  <span>{product.isSoldOut ? 'Agotado · Consultar' : 'Pedir por WhatsApp'}</span>
                 </button>
               </div>
             )}

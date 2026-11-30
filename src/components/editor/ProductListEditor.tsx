@@ -713,7 +713,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
       {/* Groupings Container */}
       {visibleGroupedProducts.map((groupItem, groupIndex) => {
         const { group, products: groupProducts } = groupItem;
-        const pageCount = Math.ceil(groupProducts.length / 2) || 1;
+        const pageCount = Math.ceil(groupProducts.length / 4) || 1;
         const isEditingThisGroup = editingGroupId === group.id;
 
         return (

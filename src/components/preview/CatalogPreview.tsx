@@ -17,8 +17,8 @@ export const CatalogPreview: React.FC<CatalogPreviewProps> = ({
   isPrintMode = false,
   onChange,
 }) => {
-  // Editorial pages grouped by section (each grouping has its own pages and title)
-  const { pages: catalogPages, totalPages } = getCatalogPages(catalog, 2);
+  // Editorial pages grouped by section (up to 4 products per page in 2x2 grid)
+  const { pages: catalogPages, totalPages } = getCatalogPages(catalog, 4);
   const visibleProductsCount = catalog.products.filter((p) => !p.isPaused).length;
   const pausedProductsCount = catalog.products.filter((p) => p.isPaused).length;
 

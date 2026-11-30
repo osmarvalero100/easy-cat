@@ -129,11 +129,11 @@ export interface CatalogPagesResult {
 }
 
 /**
- * Generates editorial A4 page chunks (2 products per page) grouped by section/group.
+ * Generates editorial A4 page chunks (up to 4 products per page in a 2x2 grid) grouped by section/group.
  * Each grouping starts on its own fresh page with its own page title!
  * Returns the page items and the overall totalPages count (Cover + Product Pages + Back Cover).
  */
-export function getCatalogPages(catalog: Catalog, productsPerPage = 2): CatalogPagesResult {
+export function getCatalogPages(catalog: Catalog, productsPerPage = 4): CatalogPagesResult {
   // Editorial pages only display active (non-paused) products
   const groupedItems = getGroupedProducts(catalog, { includePaused: false });
   const pages: CatalogProductPageItem[] = [];
