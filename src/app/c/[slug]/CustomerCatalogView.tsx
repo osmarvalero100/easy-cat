@@ -10,6 +10,7 @@ import { FragranceBadgeList } from '../../../components/preview/FragranceBadgeLi
 import { ColorSwatchList } from '../../../components/preview/ColorSwatchList';
 import { IncludesBadgeList } from '../../../components/preview/IncludesBadgeList';
 import { ProductImageCarousel } from '../../../components/preview/ProductImageCarousel';
+import { ProductDetailModal, ProductDescriptionWithMore } from '../../../components/preview/ProductDetailModal';
 import { PdfExportModal } from '../../../components/shared/PdfExportModal';
 import { MessageCircle, Search, Grid, BookOpen, Clock, Globe, SlidersHorizontal, Loader2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
@@ -32,6 +33,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
   const [selectedGroupFilter, setSelectedGroupFilter] = useState<string | null>(null);
   const [viewStyle, setViewStyle] = useState<'pages' | 'cards'>('pages');
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
+  const [selectedProductForModal, setSelectedProductForModal] = useState<Product | null>(null);
 
   // Compute HTML title: [Nombre de tu Marca / Taller] concatenado con [Título Principal del Catálogo]
   const brandName = catalog.brandName?.trim() || '';
@@ -523,12 +525,15 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                               )}
                             </div>
 
-                            <p
-                              className="text-xs text-stone-600 leading-relaxed mb-3 line-clamp-4 sm:line-clamp-5"
-                              title={product.description}
-                            >
-                              {product.description}
-                            </p>
+                            {/* Description with 'Ver más' option */}
+                            <ProductDescriptionWithMore
+                              description={product.description}
+                              product={product}
+                              textColor="#57534E"
+                              accentColor={catalog.theme.palette.accent || catalog.theme.palette.primary}
+                              onOpenModal={setSelectedProductForModal}
+                              className="text-xs text-stone-600 leading-relaxed mb-1 line-clamp-3"
+                            />
 
                             {/* Visual Dimension Indicator */}
                             {(catalog.theme.showDimensionsVisual ?? true) &&
@@ -616,6 +621,25 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
         onClose={() => setIsPdfModalOpen(false)}
         catalogTitle={catalog.title}
       />
+
+      {/* Product Detail Modal for full description */}
+      {selectedProductForModal && (
+        <ProductDetailModal
+          isOpen={Boolean(selectedProductForModal)}
+          onClose={() => setSelectedProductForModal(null)}
+          product={selectedProductForModal}
+          catalogTitle={catalog.title}
+          currencySymbol={catalog.theme.currencySymbol || '$'}
+          primaryColor={catalog.theme.palette.primary}
+          accentColor={catalog.theme.palette.accent}
+          showDimensionsVisual={catalog.theme.showDimensionsVisual}
+          showFragrances={catalog.theme.showFragrances}
+          showColorSwatches={catalog.theme.showColorSwatches}
+          showIncludes={catalog.theme.showIncludes}
+          onOrderWhatsApp={handleOrderWhatsApp}
+          hasWhatsApp={Boolean(catalog.contact.whatsapp)}
+        />
+      )}
     </div>
   );
 }

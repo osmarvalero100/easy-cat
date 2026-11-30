@@ -5,6 +5,7 @@ import { FragranceBadgeList } from './FragranceBadgeList';
 import { ColorSwatchList } from './ColorSwatchList';
 import { IncludesBadgeList } from './IncludesBadgeList';
 import { ProductImageCarousel } from './ProductImageCarousel';
+import { ProductDetailModal, ProductDescriptionWithMore } from './ProductDetailModal';
 import { MessageCircle, Clock, Sparkles, Edit2, Check } from 'lucide-react';
 
 interface CatalogProductPageProps {
@@ -31,6 +32,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(sectionTitle);
+  const [selectedProductForModal, setSelectedProductForModal] = useState<Product | null>(null);
 
   useEffect(() => {
     setTempTitle(sectionTitle);
@@ -253,14 +255,15 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               )}
             </div>
 
-            {/* Short Description */}
-            <p
-              className="text-[11px] sm:text-xs leading-relaxed opacity-85 mb-1.5 line-clamp-4 sm:line-clamp-5 md:line-clamp-4"
-              style={{ color: palette.textSecondary }}
-              title={product.description}
-            >
-              {product.description}
-            </p>
+            {/* Short Description with 'Ver más' option */}
+            <ProductDescriptionWithMore
+              description={product.description}
+              product={product}
+              textColor={palette.textSecondary}
+              accentColor={palette.accent || palette.primary}
+              onOpenModal={setSelectedProductForModal}
+              isPrintMode={isPrintMode}
+            />
 
             {/* Visual Dimension Indicator (Alto ↕ y Ancho ↔) */}
             {theme.showDimensionsVisual && ((Number(product.heightCm) > 0) || (Number(product.widthCm) > 0)) && (
@@ -364,6 +367,25 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
         </span>
         <span className="shrink-0 whitespace-nowrap">Página {pageNumber}</span>
       </div>
+
+      {/* Product Detail Modal for full description */}
+      {!isPrintMode && selectedProductForModal && (
+        <ProductDetailModal
+          isOpen={Boolean(selectedProductForModal)}
+          onClose={() => setSelectedProductForModal(null)}
+          product={selectedProductForModal}
+          catalogTitle={catalog.title}
+          currencySymbol={catalog.theme.currencySymbol || '$'}
+          primaryColor={palette.primary}
+          accentColor={palette.accent}
+          showDimensionsVisual={theme.showDimensionsVisual}
+          showFragrances={theme.showFragrances}
+          showColorSwatches={theme.showColorSwatches}
+          showIncludes={theme.showIncludes}
+          onOrderWhatsApp={handleWhatsAppOrder}
+          hasWhatsApp={Boolean(contact.whatsapp)}
+        />
+      )}
     </div>
   );
 };
