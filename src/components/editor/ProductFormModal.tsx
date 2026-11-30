@@ -1058,7 +1058,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </button>
             </div>
             <textarea
-              rows={2}
+              rows={3}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Describe las características, materiales, textura, inspiración o notas clave del producto..."

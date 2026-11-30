@@ -523,7 +523,10 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                               )}
                             </div>
 
-                            <p className="text-xs text-stone-600 leading-relaxed mb-3 line-clamp-3">
+                            <p
+                              className="text-xs text-stone-600 leading-relaxed mb-3 line-clamp-4 sm:line-clamp-5"
+                              title={product.description}
+                            >
                               {product.description}
                             </p>
 

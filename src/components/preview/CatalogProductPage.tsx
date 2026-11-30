@@ -255,8 +255,9 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Short Description */}
             <p
-              className="text-[11px] sm:text-xs leading-relaxed opacity-85 mb-1.5 line-clamp-2 md:line-clamp-2"
+              className="text-[11px] sm:text-xs leading-relaxed opacity-85 mb-1.5 line-clamp-4 sm:line-clamp-5 md:line-clamp-4"
               style={{ color: palette.textSecondary }}
+              title={product.description}
             >
               {product.description}
             </p>
