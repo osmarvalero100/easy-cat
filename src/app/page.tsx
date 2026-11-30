@@ -304,7 +304,8 @@ export default function EasyCatMainPage() {
           : (hasCustomLogo(catalog.brandLogo) ? catalog.brandLogo : undefined),
       };
 
-      // Vercel rejects request bodies > 4.5 MB, so recompress embedded images if needed
+      // Recompress embedded images progressively if needed to fit serverless limits (~4.2 MB)
+      setSaveMessage('Optimizando imágenes...');
       const catalogToSave = await shrinkCatalogForSave(baseToSave);
       if (catalogToSave !== baseToSave) {
         saveCatalogToStorage(catalogToSave);
@@ -312,11 +313,13 @@ export default function EasyCatMainPage() {
       const payloadSize = getCatalogPayloadSize(catalogToSave);
       if (payloadSize > MAX_SAVE_PAYLOAD_BYTES) {
         const sizeMb = (payloadSize / (1024 * 1024)).toFixed(1);
-        alert(`El catálogo pesa ${sizeMb} MB y supera el límite de 4 MB permitido para guardar.\n\nReduce la cantidad o el tamaño de las imágenes (portada y productos) e intenta de nuevo.`);
+        alert(`El catálogo pesa ${sizeMb} MB y supera el límite de 4.2 MB permitido para guardar.\n\nPor favor reduce la cantidad de imágenes adicionales por producto e intenta de nuevo.`);
         setSaveMessage('Catálogo demasiado pesado');
         setIsSaved(false);
         return;
       }
+
+      setSaveMessage('Guardando en base de datos...');
 
       const res = await fetch('/api/catalogs', {
         method: 'POST',

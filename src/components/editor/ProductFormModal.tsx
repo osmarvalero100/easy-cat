@@ -323,7 +323,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
             const img = new Image();
             img.onload = () => {
-              const MAX_DIM = 1200;
+              const MAX_DIM = 1000;
               let width = img.width;
               let height = img.height;
 
@@ -342,8 +342,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               canvas.height = height;
               const ctx = canvas.getContext('2d');
               if (ctx) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
                 ctx.drawImage(img, 0, 0, width, height);
-                resolve(canvas.toDataURL('image/jpeg', 0.85));
+                resolve(canvas.toDataURL('image/jpeg', 0.80));
               } else {
                 resolve(result);
               }
