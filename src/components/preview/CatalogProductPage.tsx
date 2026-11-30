@@ -188,14 +188,14 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
       <div
         className={`relative z-10 my-2 md:my-auto py-1 grid ${
           isPrintMode ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'
-        } print:grid-cols-2 gap-4 md:gap-6 flex-1 items-stretch w-full`}
+        } print:grid-cols-2 gap-4 md:gap-6 items-stretch w-full`}
       >
         {products.map((product) => (
           <div
             key={product.id}
             className={`group flex flex-col h-full bg-white/70 ${
               isPrintMode ? '' : 'backdrop-blur-xs'
-            } rounded-lg md:rounded-md border p-3.5 sm:p-4 shadow-2xs hover:shadow-md transition-all justify-between`}
+            } rounded-lg md:rounded-md border p-3.5 sm:p-4 shadow-2xs hover:shadow-md transition-all`}
             style={{
               borderColor: palette.border,
               backgroundColor: palette.cardBackground,
@@ -206,11 +206,11 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               product={product}
               paletteBorder={palette.border}
               isPrintMode={isPrintMode}
-              className="h-[180px] sm:h-[200px] md:h-[220px] mb-3"
+              className="w-full aspect-[4/3] sm:aspect-square md:aspect-[4/3] max-h-[260px] sm:max-h-[280px] md:max-h-[300px] mb-2.5"
             />
 
             {/* Title & SKU & Price */}
-            <div className="flex flex-col gap-1 mb-2">
+            <div className="flex flex-col gap-0.5 mb-1.5">
               <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-1.5 sm:gap-2">
                 <h3
                   className="font-serif text-lg md:text-xl font-medium leading-tight"
@@ -253,7 +253,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Short Description */}
             <p
-              className="text-xs leading-relaxed opacity-85 mb-3 line-clamp-4 md:line-clamp-3"
+              className="text-xs leading-relaxed opacity-85 mb-2 line-clamp-3 md:line-clamp-4"
               style={{ color: palette.textSecondary }}
             >
               {product.description}
@@ -261,7 +261,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Visual Dimension Indicator (Alto ↕ y Ancho ↔) */}
             {theme.showDimensionsVisual && ((Number(product.heightCm) > 0) || (Number(product.widthCm) > 0)) && (
-              <div className="mb-3">
+              <div className="mb-2">
                 <VisualDimensionIndicator
                   heightCm={product.heightCm}
                   widthCm={product.widthCm}
@@ -273,7 +273,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Fragrances Badges */}
             {theme.showFragrances && product.fragrances && product.fragrances.length > 0 && (
-              <div className="mb-2.5">
+              <div className="mb-2">
                 <FragranceBadgeList
                   fragrances={product.fragrances}
                   color={palette.primary}
@@ -283,14 +283,14 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Available Colors Swatches */}
             {theme.showColorSwatches && product.colors && product.colors.length > 0 && (
-              <div className="mb-2.5">
+              <div className="mb-2">
                 <ColorSwatchList colors={product.colors} />
               </div>
             )}
 
             {/* Included Items Badges */}
             {(theme.showIncludes ?? true) && product.includes && product.includes.length > 0 && (
-              <div className="mb-3">
+              <div className="mb-2">
                 <IncludesBadgeList
                   includes={product.includes}
                   color={palette.primary}
@@ -301,7 +301,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             {/* Extra Specs: Burn Time / Wax Type */}
             {(product.burnTimeHours || product.waxType) && (
               <div
-                className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 pt-2 border-t mt-auto mb-2"
+                className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 pt-1.5 border-t mb-2"
                 style={{ borderColor: `${palette.border}80` }}
               >
                 {product.burnTimeHours && (
@@ -319,26 +319,28 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Interactive WhatsApp Order Button (Omitted in PDF print) */}
             {!isPrintMode && contact.whatsapp && (
-              <button
-                type="button"
-                onClick={() => handleWhatsAppOrder(product)}
-                className={`mt-2 w-full py-2 px-3 rounded-lg md:rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs hover:opacity-90 active:scale-98 print:hidden ${
-                  product.isSoldOut
-                    ? 'bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300'
-                    : ''
-                }`}
-                style={
-                  product.isSoldOut
-                    ? {}
-                    : {
-                        backgroundColor: palette.primary,
-                        color: '#FFFFFF',
-                      }
-                }
-              >
-                <MessageCircle className={`w-4 h-4 ${product.isSoldOut ? 'text-emerald-600' : ''}`} />
-                <span>{product.isSoldOut ? 'Agotado · Consultar reposición' : 'Pedir por WhatsApp'}</span>
-              </button>
+              <div className="mt-auto pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleWhatsAppOrder(product)}
+                  className={`w-full py-2 px-3 rounded-lg md:rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs hover:opacity-90 active:scale-98 print:hidden ${
+                    product.isSoldOut
+                      ? 'bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300'
+                      : ''
+                  }`}
+                  style={
+                    product.isSoldOut
+                      ? {}
+                      : {
+                          backgroundColor: palette.primary,
+                          color: '#FFFFFF',
+                        }
+                  }
+                >
+                  <MessageCircle className={`w-4 h-4 ${product.isSoldOut ? 'text-emerald-600' : ''}`} />
+                  <span>{product.isSoldOut ? 'Agotado · Consultar reposición' : 'Pedir por WhatsApp'}</span>
+                </button>
+              </div>
             )}
           </div>
         ))}
