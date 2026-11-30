@@ -56,27 +56,31 @@ export const CatalogPreview: React.FC<CatalogPreviewProps> = ({
     <div className="relative flex flex-col w-full h-full bg-stone-900/5 backdrop-blur-xs">
       {/* Control Bar (Hidden in Print) */}
       {!isPrintMode && (
-        <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-white/95 border-b border-stone-200 backdrop-blur-md shadow-2xs print:hidden">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className="text-xs font-semibold text-stone-600 flex items-center gap-1.5">
+        <div className="sticky top-0 z-30 flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-white/95 border-b border-stone-200 backdrop-blur-md shadow-2xs print:hidden">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
+            <span className="text-xs font-semibold text-stone-600 flex items-center gap-1 shrink-0">
               <Layers className="w-3.5 h-3.5 text-stone-400" />
-              <span className="hidden sm:inline">Vista Previa Editorial:</span>
-              <span className="sm:hidden">Revista:</span>
+              <span className="hidden md:inline">Vista Previa Editorial:</span>
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-mono bg-stone-100 text-stone-700">
-              {totalPages} pág. ({visibleProductsCount} {visibleProductsCount === 1 ? 'producto visible' : 'productos visibles'}{pausedProductsCount > 0 ? ` · ${pausedProductsCount} pausados` : ''})
+            <span className="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-mono bg-stone-100 text-stone-700 font-medium shrink-0">
+              <span className="hidden sm:inline">
+                {totalPages} pág. ({visibleProductsCount} {visibleProductsCount === 1 ? 'producto visible' : 'productos visibles'}{pausedProductsCount > 0 ? ` · ${pausedProductsCount} pausados` : ''})
+              </span>
+              <span className="sm:hidden font-semibold">
+                {viewMode === 'single' ? `Pág. ${currentPage}/${totalPages}` : `${totalPages} págs.`}
+              </span>
             </span>
           </div>
 
-          {/* Mode Switcher & Zoom */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center bg-stone-100 p-0.5 rounded-lg border border-stone-200 text-xs">
+          {/* Mode Switcher, Pagination & Zoom */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="flex items-center bg-stone-100 p-0.5 rounded-lg border border-stone-200 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode('all')}
-                className={`px-2 sm:px-2.5 py-1 rounded-md transition-all text-xs ${
+                className={`px-2 sm:px-2.5 py-1 rounded-md transition-all text-xs font-medium cursor-pointer ${
                   viewMode === 'all'
-                    ? 'bg-white font-medium text-stone-900 shadow-2xs'
+                    ? 'bg-white font-semibold text-stone-900 shadow-2xs'
                     : 'text-stone-500 hover:text-stone-900'
                 }`}
               >
@@ -85,48 +89,49 @@ export const CatalogPreview: React.FC<CatalogPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('single')}
-                className={`px-2 sm:px-2.5 py-1 rounded-md transition-all text-xs ${
+                className={`px-2 sm:px-2.5 py-1 rounded-md transition-all text-xs font-medium cursor-pointer ${
                   viewMode === 'single'
-                    ? 'bg-white font-medium text-stone-900 shadow-2xs'
+                    ? 'bg-white font-semibold text-stone-900 shadow-2xs'
                     : 'text-stone-500 hover:text-stone-900'
                 }`}
               >
-                Página x pág.
+                <span className="hidden sm:inline">Página x pág.</span>
+                <span className="sm:hidden">1 a 1</span>
               </button>
             </div>
 
             {viewMode === 'single' && (
-              <div className="flex items-center gap-1 text-xs">
+              <div className="flex items-center gap-0.5 sm:gap-1 text-xs shrink-0">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="p-1 rounded-md border bg-white hover:bg-stone-50 disabled:opacity-40"
+                  className="p-1 sm:p-1.5 rounded-md border bg-white hover:bg-stone-50 disabled:opacity-30 cursor-pointer shadow-2xs"
                   title="Página anterior"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
-                <span className="font-mono text-stone-700 px-1 text-xs">
+                <span className="font-mono text-stone-700 px-1 text-xs hidden sm:inline">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="p-1 rounded-md border bg-white hover:bg-stone-50 disabled:opacity-40"
+                  className="p-1 sm:p-1.5 rounded-md border bg-white hover:bg-stone-50 disabled:opacity-30 cursor-pointer shadow-2xs"
                   title="Página siguiente"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
               </div>
             )}
 
             {/* Zoom Controls (hidden on very small screens to avoid horizontal overflow) */}
-            <div className="hidden sm:flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg border border-stone-200 text-xs ml-1">
+            <div className="hidden sm:flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg border border-stone-200 text-xs ml-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.max(60, z - 10))}
-                className="p-1 text-stone-600 hover:text-stone-900"
+                className="p-1 text-stone-600 hover:text-stone-900 cursor-pointer"
                 title="Reducir zoom"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
@@ -135,7 +140,7 @@ export const CatalogPreview: React.FC<CatalogPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.min(140, z + 10))}
-                className="p-1 text-stone-600 hover:text-stone-900"
+                className="p-1 text-stone-600 hover:text-stone-900 cursor-pointer"
                 title="Aumentar zoom"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
