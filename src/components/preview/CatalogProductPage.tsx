@@ -6,6 +6,7 @@ import { ColorSwatchList } from './ColorSwatchList';
 import { IncludesBadgeList } from './IncludesBadgeList';
 import { ProductImageCarousel } from './ProductImageCarousel';
 import { ProductDetailModal, ProductDescriptionWithMore } from './ProductDetailModal';
+import { getAccessibleTextColor } from '../../lib/colorContrast';
 import { MessageCircle, Clock, Sparkles, Edit2, Check } from 'lucide-react';
 
 interface CatalogProductPageProps {
@@ -30,6 +31,11 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
   const { theme, contact } = catalog;
   const { palette } = theme;
   const isDensePage = products.length > 2;
+  const cardBg = palette.cardBackground || '#FFFFFF';
+  const safePrimary = getAccessibleTextColor(palette.primary, cardBg, palette.textPrimary);
+  const safeAccent = getAccessibleTextColor(palette.accent || palette.primary, cardBg, safePrimary);
+  const safeBodyText = getAccessibleTextColor(palette.textSecondary, cardBg, palette.textPrimary);
+  const safePageMeta = getAccessibleTextColor(palette.textSecondary, palette.background || '#FAF8F5', palette.textPrimary);
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(sectionTitle);
@@ -193,7 +199,10 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
           </div>
         </div>
         <div className="text-right shrink-0">
-          <span className="text-[11px] sm:text-xs font-mono opacity-70 whitespace-nowrap block">
+          <span
+            className="text-xs font-mono font-medium whitespace-nowrap block"
+            style={{ color: safePageMeta }}
+          >
             Pág. {pageNumber} / {totalPages}
           </span>
         </div>
@@ -208,12 +217,13 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
         } items-stretch w-full`}
       >
         {products.map((product) => (
-          <div
+          <article
             key={product.id}
-            className={`group flex flex-col h-full bg-white/75 ${
+            aria-label={product.name}
+            className={`group flex flex-col h-full bg-white/95 ${
               isPrintMode ? '' : 'backdrop-blur-xs'
             } rounded-lg md:rounded-md border ${
-              isDensePage ? 'p-2.5 sm:p-3' : 'p-3 sm:p-3.5'
+              isDensePage ? 'p-2.5 sm:p-3' : 'p-3.5 sm:p-4'
             } shadow-2xs hover:shadow-md transition-all`}
             style={{
               borderColor: palette.border,
@@ -227,17 +237,19 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               isPrintMode={isPrintMode}
               className={`w-full ${
                 isDensePage
-                  ? 'h-[150px] md:h-[136px] mb-1.5'
-                  : 'aspect-[4/3] sm:aspect-square md:aspect-[16/10] max-h-[165px] sm:max-h-[185px] mb-2'
+                  ? 'h-[140px] md:h-[126px] mb-1.5'
+                  : 'aspect-[4/3] sm:aspect-square md:aspect-[16/10] max-h-[165px] sm:max-h-[185px] mb-2.5'
               }`}
             />
 
             {/* Title & SKU & Price */}
-            <div className="flex flex-col gap-0.5 mb-1">
-              <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-1 sm:gap-1.5">
+            <div className="flex flex-col gap-0.5 mb-1.5">
+              <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-1.5 sm:gap-2">
                 <h3
-                  className="font-serif text-sm sm:text-base md:text-base font-medium leading-tight min-w-0 flex-1"
-                  style={{ color: palette.primary }}
+                  className={`font-editorial ${
+                    isDensePage ? 'text-[15px] sm:text-base' : 'text-base sm:text-lg'
+                  } font-semibold leading-snug min-w-0 flex-1`}
+                  style={{ color: safePrimary }}
                   title={product.name}
                 >
                   {product.name}
@@ -245,22 +257,24 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
                 <div className="flex flex-col items-end shrink-0">
                   {product.originalPrice && product.originalPrice > product.price && (
                     <span
-                      className="text-[11px] line-through opacity-60 font-serif leading-none mb-0.5"
-                      style={{ color: palette.textSecondary }}
+                      className="text-xs line-through font-sans tabular-nums leading-none mb-0.5"
+                      style={{ color: safeBodyText }}
                     >
                       {catalog.theme.currencySymbol}{product.originalPrice.toLocaleString()}
                     </span>
                   )}
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <span
-                      className="font-serif text-sm sm:text-base font-bold whitespace-nowrap"
-                      style={{ color: palette.accent || palette.primary }}
+                      className={`font-sans ${
+                        isDensePage ? 'text-[15px] sm:text-base' : 'text-base sm:text-lg'
+                      } font-bold tabular-nums whitespace-nowrap`}
+                      style={{ color: safeAccent }}
                     >
                       {catalog.theme.currencySymbol}
                       {product.price.toLocaleString()}
                     </span>
                     {product.originalPrice && product.originalPrice > product.price && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700">
+                      <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 leading-none">
                         -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                       </span>
                     )}
@@ -269,7 +283,10 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               </div>
 
               {product.sku && (
-                <span className="text-[9px] font-mono uppercase tracking-widest opacity-60">
+                <span
+                  className="text-[11px] sm:text-xs font-mono uppercase tracking-wider font-medium"
+                  style={{ color: safeBodyText }}
+                >
                   Ref: {product.sku}
                 </span>
               )}
@@ -279,24 +296,24 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             <ProductDescriptionWithMore
               description={product.description}
               product={product}
-              textColor={palette.textSecondary}
-              accentColor={palette.accent || palette.primary}
+              textColor={safeBodyText}
+              accentColor={safeAccent}
               onOpenModal={setSelectedProductForModal}
               isPrintMode={isPrintMode}
               className={
                 isDensePage
-                  ? 'text-[11px] leading-snug opacity-85 line-clamp-3'
-                  : undefined
+                  ? 'text-[13px] leading-[1.45] line-clamp-3'
+                  : 'text-sm leading-relaxed line-clamp-3'
               }
             />
 
             {/* Visual Dimension Indicator (Alto ↕ y Ancho ↔) */}
             {theme.showDimensionsVisual && ((Number(product.heightCm) > 0) || (Number(product.widthCm) > 0)) && (
-              <div className={isDensePage ? 'mb-1' : 'mb-1.5'}>
+              <div className={isDensePage ? 'mb-1.5' : 'mb-2'}>
                 <VisualDimensionIndicator
                   heightCm={product.heightCm}
                   widthCm={product.widthCm}
-                  color={palette.primary}
+                  color={safePrimary}
                   textColor={palette.textPrimary}
                   size={isDensePage ? 'sm' : 'default'}
                 />
@@ -308,7 +325,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               <div className={isDensePage ? 'mb-1' : 'mb-1.5'}>
                 <FragranceBadgeList
                   fragrances={product.fragrances}
-                  color={palette.primary}
+                  color={safePrimary}
                   compact={isDensePage}
                 />
               </div>
@@ -326,7 +343,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               <div className={isDensePage ? 'mb-1' : 'mb-1.5'}>
                 <IncludesBadgeList
                   includes={product.includes}
-                  color={palette.primary}
+                  color={safePrimary}
                   compact={isDensePage}
                 />
               </div>
@@ -335,19 +352,19 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             {/* Extra Specs: Burn Time / Wax Type */}
             {(product.burnTimeHours || product.waxType) && (
               <div
-                className={`flex flex-wrap items-center gap-2.5 text-[10px] text-slate-500 pt-1 border-t ${
+                className={`flex flex-wrap items-center gap-3 text-xs pt-1.5 border-t ${
                   isDensePage ? 'mb-1' : 'mb-1.5'
                 }`}
-                style={{ borderColor: `${palette.border}80` }}
+                style={{ borderColor: `${palette.border}90`, color: safeBodyText }}
               >
                 {product.burnTimeHours && (
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> ~{product.burnTimeHours}h
+                  <span className="flex items-center gap-1 font-medium">
+                    <Clock className="w-3.5 h-3.5" /> ~{product.burnTimeHours}h
                   </span>
                 )}
                 {product.waxType && (
-                  <span className="flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" /> {product.waxType}
+                  <span className="flex items-center gap-1 font-medium">
+                    <Sparkles className="w-3.5 h-3.5" /> {product.waxType}
                   </span>
                 )}
               </div>
@@ -355,30 +372,30 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Interactive WhatsApp Order Button (Omitted in PDF print) */}
             {!isPrintMode && contact.whatsapp && (
-              <div className={isDensePage ? 'mt-auto pt-1.5' : 'mt-auto pt-2'}>
+              <div className={isDensePage ? 'mt-auto pt-2' : 'mt-auto pt-2.5'}>
                 <button
                   type="button"
                   onClick={() => handleWhatsAppOrder(product)}
-                  className={`w-full py-1.5 px-2.5 rounded-md text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs hover:opacity-90 active:scale-98 print:hidden ${
+                  className={`w-full py-2 px-3 rounded-md text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs hover:opacity-90 active:scale-98 print:hidden ${
                     product.isSoldOut
-                      ? 'bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300'
+                      ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300'
                       : ''
                   }`}
                   style={
                     product.isSoldOut
                       ? {}
                       : {
-                          backgroundColor: palette.primary,
+                          backgroundColor: safePrimary,
                           color: '#FFFFFF',
                         }
                   }
                 >
-                  <MessageCircle className={`w-3.5 h-3.5 ${product.isSoldOut ? 'text-emerald-600' : ''}`} />
+                  <MessageCircle className={`w-4 h-4 ${product.isSoldOut ? 'text-emerald-700' : ''}`} />
                   <span>{product.isSoldOut ? 'Agotado · Consultar' : 'Pedir por WhatsApp'}</span>
                 </button>
               </div>
             )}
-          </div>
+          </article>
         ))}
       </div>
 
@@ -386,8 +403,8 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
       <div
         className={`relative z-10 ${
           isDensePage ? 'pt-2' : 'pt-3'
-        } border-t flex justify-between items-center text-[10px] md:text-xs tracking-wider uppercase opacity-70 gap-2`}
-        style={{ borderColor: palette.border }}
+        } border-t flex justify-between items-center text-[11px] sm:text-xs tracking-wider uppercase font-medium gap-2`}
+        style={{ borderColor: palette.border, color: safePageMeta }}
       >
         <span className="truncate min-w-0">{catalog.brandName}</span>
         <span className="truncate min-w-0 text-center">

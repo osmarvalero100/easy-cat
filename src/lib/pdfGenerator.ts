@@ -103,7 +103,7 @@ export const exportCatalogToPdfFile = async (
       clonedPage.style.overflow = 'visible';
 
       // Editorial padding matching A4 print proportions (compact for 3-4 product pages)
-      clonedPage.style.padding = isDensePage ? '28px 38px' : '42px 48px';
+      clonedPage.style.padding = isDensePage ? '24px 34px' : '42px 48px';
 
       // Remove any interactive buttons (e.g. "Pedir por WhatsApp") and print-hidden items
       const interactiveButtons = clonedPage.querySelectorAll('button, .print\\:hidden');
@@ -116,13 +116,13 @@ export const exportCatalogToPdfFile = async (
         grid.classList.add('grid-cols-2');
         (grid as HTMLElement).style.display = 'grid';
         (grid as HTMLElement).style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
-        (grid as HTMLElement).style.gap = isDensePage ? '12px' : '20px';
+        (grid as HTMLElement).style.gap = isDensePage ? '10px' : '20px';
         (grid as HTMLElement).style.alignItems = 'stretch';
       });
 
-      // Ensure product image container height fits cleanly within A4
+      // Ensure product image container height fits cleanly within A4 alongside readable typography
       const productImgs = clonedPage.querySelectorAll('.product-card-img-container');
-      const targetImgHeight = isDensePage ? '136px' : '190px';
+      const targetImgHeight = isDensePage ? '126px' : '190px';
       productImgs.forEach((imgWrap) => {
         (imgWrap as HTMLElement).style.height = targetImgHeight;
         (imgWrap as HTMLElement).style.maxHeight = targetImgHeight;
@@ -177,13 +177,13 @@ export const exportCatalogToPdfFile = async (
 
       // If an unusually dense 3-4 product page still exceeds A4 height, tighten image & spacing first
       if (naturalHeight > A4_HEIGHT_PX && isDensePage) {
-        clonedPage.style.padding = '20px 32px';
+        clonedPage.style.padding = '18px 30px';
         grids.forEach((grid) => {
-          (grid as HTMLElement).style.gap = '10px';
+          (grid as HTMLElement).style.gap = '8px';
         });
         productImgs.forEach((imgWrap) => {
-          (imgWrap as HTMLElement).style.height = '112px';
-          (imgWrap as HTMLElement).style.maxHeight = '112px';
+          (imgWrap as HTMLElement).style.height = '104px';
+          (imgWrap as HTMLElement).style.maxHeight = '104px';
         });
         await new Promise((r) => setTimeout(r, 40));
         naturalHeight = clonedPage.scrollHeight;

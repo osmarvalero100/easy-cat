@@ -127,11 +127,11 @@ body {
   }
 
   .catalog-page[data-dense-page="true"] {
-    padding: 7.5mm 10mm !important;
+    padding: 6.5mm 9mm !important;
   }
 
   .catalog-page[data-dense-page="true"] .grid {
-    gap: 3.5mm !important;
+    gap: 2.8mm !important;
   }
 
   /* Print image container rules */
@@ -150,7 +150,7 @@ body {
   }
 
   .catalog-page[data-dense-page="true"] .product-card-img-container {
-    height: 36mm !important;
-    max-height: 36mm !important;
+    height: 33mm !important;
+    max-height: 33mm !important;
   }
 }

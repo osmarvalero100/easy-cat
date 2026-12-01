@@ -12,6 +12,7 @@ import { IncludesBadgeList } from '../../../components/preview/IncludesBadgeList
 import { ProductImageCarousel } from '../../../components/preview/ProductImageCarousel';
 import { ProductDetailModal, ProductDescriptionWithMore } from '../../../components/preview/ProductDetailModal';
 import { PdfExportModal } from '../../../components/shared/PdfExportModal';
+import { getAccessibleTextColor } from '../../../lib/colorContrast';
 import { MessageCircle, Search, Grid, BookOpen, Clock, Globe, SlidersHorizontal, Loader2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { getGroupedProducts, normalizeProductGroups } from '../../../lib/catalogGroups';
@@ -370,13 +371,13 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
 
             {/* Product & Attribute Search Bar */}
             <div className="relative max-w-md mx-auto mb-4">
-              <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-stone-400" />
+              <Search className="absolute left-3.5 top-3 w-4 h-4 text-stone-500" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por producto, referencia o atributo..."
-                className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-white border border-stone-300 rounded-full shadow-2xs focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-stone-300 rounded-full shadow-2xs focus:ring-2 focus:ring-emerald-600 focus:outline-none text-stone-800 placeholder:text-stone-500"
               />
             </div>
 
@@ -457,61 +458,73 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                       <div className="pb-2.5 border-b border-stone-300/70 flex flex-wrap items-baseline justify-between gap-2">
                         <div>
                           <h3
-                            className="font-serif text-xl sm:text-2xl font-normal uppercase tracking-wide"
-                            style={{ color: catalog.theme.palette.primary }}
+                            className="font-editorial text-2xl sm:text-[26px] font-normal uppercase tracking-wide"
+                            style={{ color: getAccessibleTextColor(catalog.theme.palette.primary, '#F8F7F4', '#1C1917') }}
                           >
                             {item.group.name}
                           </h3>
                           {item.group.subtitle && (
-                            <p className="text-xs text-stone-600 mt-0.5">
+                            <p className="text-sm text-stone-700 mt-0.5">
                               {item.group.subtitle}
                             </p>
                           )}
                         </div>
-                        <span className="text-[11px] font-mono text-stone-500">
+                        <span className="text-xs font-mono text-stone-600 font-medium">
                           {prods.length} {prods.length === 1 ? 'producto' : 'productos'}
                         </span>
                       </div>
 
                       {/* Cards Grid for this Section */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {prods.map((product) => (
-                          <div
+                        {prods.map((product) => {
+                          const safeCardPrimary = getAccessibleTextColor(
+                            catalog.theme.palette.primary,
+                            '#FFFFFF',
+                            '#1C1917'
+                          );
+                          const safeCardAccent = getAccessibleTextColor(
+                            catalog.theme.palette.accent || catalog.theme.palette.primary,
+                            '#FFFFFF',
+                            safeCardPrimary
+                          );
+                          return (
+                          <article
                             key={product.id}
-                            className="group flex flex-col bg-white rounded-xl border border-stone-200 p-4 shadow-2xs hover:shadow-lg transition-all"
+                            aria-label={product.name}
+                            className="group flex flex-col bg-white rounded-xl border border-stone-200 p-4 sm:p-5 shadow-2xs hover:shadow-lg transition-all"
                           >
                             {/* Product Image Carousel with Multi-Image & Lightbox Zoom */}
                             <ProductImageCarousel
                               product={product}
                               paletteBorder="transparent"
-                              className="mb-3"
+                              className="mb-3.5"
                             />
 
                             {/* Info */}
-                            <div className="flex flex-col gap-1 mb-2">
-                              <div className="flex items-baseline justify-between gap-2">
+                            <div className="flex flex-col gap-1 mb-2.5">
+                              <div className="flex items-baseline justify-between gap-2.5">
                                 <h4
-                                  className="font-serif text-base font-semibold leading-tight min-w-0 flex-1"
-                                  style={{ color: catalog.theme.palette.primary }}
+                                  className="font-editorial text-lg sm:text-xl font-semibold leading-snug min-w-0 flex-1"
+                                  style={{ color: safeCardPrimary }}
                                 >
                                   {product.name}
                                 </h4>
                                 <div className="flex flex-col items-end shrink-0">
                                   {product.originalPrice && product.originalPrice > product.price && (
-                                    <span className="text-xs line-through text-stone-400 font-serif leading-none mb-0.5">
+                                    <span className="text-xs sm:text-sm line-through text-stone-500 font-sans tabular-nums leading-none mb-0.5">
                                       {catalog.theme.currencySymbol}{product.originalPrice.toLocaleString()}
                                     </span>
                                   )}
                                   <div className="flex items-center gap-1.5">
                                     <span
-                                      className="font-serif text-base font-bold"
-                                      style={{ color: catalog.theme.palette.accent }}
+                                      className="font-sans text-lg sm:text-xl font-bold tabular-nums"
+                                      style={{ color: safeCardAccent }}
                                     >
                                       {catalog.theme.currencySymbol}
                                       {product.price.toLocaleString()}
                                     </span>
                                     {product.originalPrice && product.originalPrice > product.price && (
-                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                                      <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800">
                                         -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                                       </span>
                                     )}
@@ -519,7 +532,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                                 </div>
                               </div>
                               {product.sku && (
-                                <span className="text-[10px] font-mono uppercase text-stone-400">
+                                <span className="text-xs font-mono uppercase tracking-wide text-stone-600 font-medium">
                                   Ref: {product.sku}
                                 </span>
                               )}
@@ -529,10 +542,10 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                             <ProductDescriptionWithMore
                               description={product.description}
                               product={product}
-                              textColor="#57534E"
-                              accentColor={catalog.theme.palette.accent || catalog.theme.palette.primary}
+                              textColor="#44403C"
+                              accentColor={safeCardAccent}
                               onOpenModal={setSelectedProductForModal}
-                              className="text-xs text-stone-600 leading-relaxed mb-1 line-clamp-3"
+                              className="text-sm sm:text-[15px] text-stone-700 leading-relaxed mb-1 line-clamp-3"
                             />
 
                             {/* Visual Dimension Indicator */}
@@ -542,7 +555,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                                   <VisualDimensionIndicator
                                     heightCm={product.heightCm}
                                     widthCm={product.widthCm}
-                                    color={catalog.theme.palette.primary}
+                                    color={safeCardPrimary}
                                   />
                                 </div>
                             )}
@@ -552,7 +565,7 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                               <div className="mb-2.5">
                                 <FragranceBadgeList
                                   fragrances={product.fragrances}
-                                  color={catalog.theme.palette.primary}
+                                  color={safeCardPrimary}
                                 />
                               </div>
                             )}
@@ -569,14 +582,14 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                               <div className="mb-3">
                                 <IncludesBadgeList
                                   includes={product.includes}
-                                  color={catalog.theme.palette.primary}
+                                  color={safeCardPrimary}
                                 />
                               </div>
                             )}
 
                             {/* Duration / Burn time if present */}
                             {product.burnTimeHours && (
-                              <div className="text-[11px] text-stone-500 flex items-center gap-1 mb-4 pt-1 border-t border-stone-100">
+                              <div className="text-xs text-stone-700 font-medium flex items-center gap-1.5 mb-4 pt-2 border-t border-stone-200/80">
                                 <Clock className="w-3.5 h-3.5" />
                                 <span>~{product.burnTimeHours} horas de duración</span>
                               </div>
@@ -587,24 +600,24 @@ export function CustomerCatalogView({ initialCatalog, slug: propSlug }: Customer
                               <button
                                 type="button"
                                 onClick={() => handleOrderWhatsApp(product)}
-                                className="mt-auto w-full py-2 px-3 rounded-lg text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                                className="mt-auto w-full py-2.5 px-4 rounded-lg text-sm font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 border border-stone-300 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs"
                               >
-                                <MessageCircle className="w-4 h-4 text-emerald-600" />
+                                <MessageCircle className="w-4 h-4 text-emerald-700" />
                                 <span>Agotado · Consultar disponibilidad</span>
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => handleOrderWhatsApp(product)}
-                                className="mt-auto w-full py-2 px-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-1.5 shadow-2xs hover:opacity-90 active:scale-98 transition-all cursor-pointer"
-                                style={{ backgroundColor: '#25D366' }}
+                                className="mt-auto w-full py-2.5 px-4 rounded-lg text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 flex items-center justify-center gap-2 shadow-2xs active:scale-98 transition-all cursor-pointer"
                               >
                                 <MessageCircle className="w-4 h-4" />
                                 <span>Pedir por WhatsApp</span>
                               </button>
                             )}
-                          </div>
-                        ))}
+                          </article>
+                          );
+                        })}
                       </div>
                     </section>
                   );

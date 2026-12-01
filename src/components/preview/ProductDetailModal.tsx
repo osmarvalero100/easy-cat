@@ -8,6 +8,7 @@ import { VisualDimensionIndicator } from './VisualDimensionIndicator';
 import { FragranceBadgeList } from './FragranceBadgeList';
 import { ColorSwatchList } from './ColorSwatchList';
 import { IncludesBadgeList } from './IncludesBadgeList';
+import { getAccessibleTextColor } from '../../lib/colorContrast';
 
 export interface ProductDetailModalProps {
   isOpen: boolean;
@@ -101,13 +102,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         <div className="flex items-start justify-between p-4 sm:p-5 border-b border-stone-100 bg-stone-50/70">
           <div className="min-w-0 flex-1 pr-3">
             {product.sku && (
-              <span className="text-[10px] font-mono tracking-widest uppercase text-stone-500 block mb-0.5">
+              <span className="text-xs font-mono tracking-wider uppercase text-stone-600 block mb-0.5">
                 Ref: {product.sku}
               </span>
             )}
             <h3
-              className="font-serif text-lg sm:text-xl font-bold leading-tight"
-              style={{ color: primaryColor }}
+              className="font-editorial text-xl sm:text-2xl font-bold leading-snug"
+              style={{ color: getAccessibleTextColor(primaryColor, '#FAFAFA', '#1C1917') }}
             >
               {product.name}
             </h3>
@@ -170,19 +171,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           {/* Price & Discount */}
           <div className="flex items-baseline gap-2.5 pb-3 border-b border-stone-100">
             <span
-              className="font-serif text-xl sm:text-2xl font-bold"
-              style={{ color: accentColor || primaryColor }}
+              className="font-sans text-2xl sm:text-[26px] font-bold tabular-nums"
+              style={{ color: getAccessibleTextColor(accentColor || primaryColor, '#FFFFFF', primaryColor) }}
             >
               {currencySymbol}
               {product.price.toLocaleString()}
             </span>
             {hasDiscount && (
               <>
-                <span className="text-sm line-through text-stone-400 font-serif">
+                <span className="text-sm line-through text-stone-500 font-sans tabular-nums">
                   {currencySymbol}
                   {product.originalPrice!.toLocaleString()}
                 </span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 flex items-center gap-1">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 flex items-center gap-1">
                   <Tag className="w-3 h-3" />
                   -{discountPercent}% OFF
                 </span>
@@ -193,10 +194,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           {/* Full Description */}
           {product.description && (
             <div className="space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-stone-600 block">
                 Descripción Completa
               </span>
-              <div className="text-sm sm:text-base text-stone-700 leading-relaxed whitespace-pre-line bg-stone-50/80 p-3.5 rounded-xl border border-stone-200/70">
+              <div className="text-sm sm:text-base text-stone-800 leading-relaxed whitespace-pre-line bg-stone-50/80 p-3.5 rounded-xl border border-stone-200/70">
                 {product.description}
               </div>
             </div>
@@ -206,7 +207,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           {showDimensionsVisual &&
             (Number(product.heightCm) > 0 || Number(product.widthCm) > 0) && (
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-600 block">
                   Dimensiones
                 </span>
                 <VisualDimensionIndicator
@@ -220,7 +221,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           {/* Fragrances / Highlights */}
           {showFragrances && product.fragrances && product.fragrances.length > 0 && (
             <div className="space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-stone-600 block">
                 Notas y Atributos
               </span>
               <FragranceBadgeList
@@ -233,7 +234,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           {/* Colors */}
           {showColorSwatches && product.colors && product.colors.length > 0 && (
             <div className="space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-stone-600 block">
                 Colores Disponibles
               </span>
               <ColorSwatchList colors={product.colors} />
@@ -243,7 +244,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           {/* Includes */}
           {showIncludes && product.includes && product.includes.length > 0 && (
             <div className="space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-stone-600 block">
                 Incluye
               </span>
               <IncludesBadgeList
@@ -301,7 +302,7 @@ export const ProductDescriptionWithMore: React.FC<ProductDescriptionWithMoreProp
   accentColor,
   onOpenModal,
   isPrintMode = false,
-  className = 'text-[11px] sm:text-xs leading-relaxed opacity-85 line-clamp-3',
+  className = 'text-[13px] sm:text-sm leading-relaxed line-clamp-3',
 }) => {
   const [isClamped, setIsClamped] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -345,8 +346,8 @@ export const ProductDescriptionWithMore: React.FC<ProductDescriptionWithMoreProp
             e.stopPropagation();
             onOpenModal(product);
           }}
-          className="text-[10px] sm:text-[11px] font-semibold underline underline-offset-2 transition-opacity hover:opacity-100 opacity-80 mt-0.5 inline-flex items-center gap-0.5 cursor-pointer print:hidden"
-          style={accentColor ? { color: accentColor } : undefined}
+          className="text-xs font-semibold underline underline-offset-2 transition-opacity hover:opacity-80 mt-0.5 inline-flex items-center gap-0.5 cursor-pointer print:hidden"
+          style={accentColor ? { color: getAccessibleTextColor(accentColor, '#FFFFFF', '#1C1917') } : undefined}
         >
           Ver más
         </button>
