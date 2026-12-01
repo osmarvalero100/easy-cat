@@ -7,6 +7,7 @@ interface VisualDimensionIndicatorProps {
   textColor?: string;
   className?: string;
   compact?: boolean;
+  size?: 'default' | 'sm';
 }
 
 export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> = ({
@@ -16,7 +17,9 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
   textColor = '#333333',
   className = '',
   compact = false,
+  size = 'default',
 }) => {
+  const isSmall = size === 'sm';
   const numH = Number(heightCm) || 0;
   const numW = Number(widthCm) || 0;
 
@@ -69,17 +72,24 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
 
   return (
     <div
-      className={`relative flex items-center w-fit max-w-full p-2 rounded-lg border transition-all ${className}`}
+      className={`relative flex items-center w-fit max-w-full rounded-lg border transition-all ${
+        isSmall ? 'p-1.5' : 'p-2'
+      } ${className}`}
       style={{
         borderColor: `${color}25`,
         backgroundColor: `${color}06`,
       }}
     >
       {/* Universal Architectural Product Dimension Silhouette */}
-      <div className="relative flex items-center justify-center pr-2.5 sm:pr-3 border-r border-dashed shrink-0" style={{ borderColor: `${color}30` }}>
+      <div
+        className={`relative flex items-center justify-center border-r border-dashed shrink-0 ${
+          isSmall ? 'pr-2' : 'pr-2.5 sm:pr-3'
+        }`}
+        style={{ borderColor: `${color}30` }}
+      >
         <svg
-          width="74"
-          height="82"
+          width={isSmall ? '42' : '74'}
+          height={isSmall ? '46' : '82'}
           viewBox="0 0 74 82"
           className="overflow-visible"
         >
@@ -164,33 +174,49 @@ export const VisualDimensionIndicator: React.FC<VisualDimensionIndicatorProps> =
       </div>
 
       {/* Numerical Dimension Callout Labels */}
-      <div className="pl-3 flex flex-col justify-center gap-1.5 min-w-[90px]">
+      <div
+        className={`flex flex-col justify-center ${
+          isSmall ? 'pl-2 gap-1 min-w-[74px]' : 'pl-3 gap-1.5 min-w-[90px]'
+        }`}
+      >
         {numH > 0 && (
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className={`flex items-center ${isSmall ? 'gap-1 text-[11px]' : 'gap-1.5 text-xs'}`}>
             <span
-              className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold text-white shadow-xs"
+              className={`inline-flex items-center justify-center rounded-full font-bold text-white shadow-xs ${
+                isSmall ? 'w-4 h-4 text-[9px]' : 'w-5 h-5 text-[10px]'
+              }`}
               style={{ backgroundColor: color }}
             >
               ↕
             </span>
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Alto</span>
-              <span className="font-bold text-xs" style={{ color: textColor }}>{numH} cm</span>
+            <div className="flex flex-col leading-tight">
+              <span className={`${isSmall ? 'text-[9px]' : 'text-[10px]'} uppercase tracking-wider font-semibold text-slate-500`}>
+                Alto
+              </span>
+              <span className={`font-bold ${isSmall ? 'text-[11px]' : 'text-xs'}`} style={{ color: textColor }}>
+                {numH} cm
+              </span>
             </div>
           </div>
         )}
 
         {numW > 0 && (
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className={`flex items-center ${isSmall ? 'gap-1 text-[11px]' : 'gap-1.5 text-xs'}`}>
             <span
-              className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold text-white shadow-xs"
+              className={`inline-flex items-center justify-center rounded-full font-bold text-white shadow-xs ${
+                isSmall ? 'w-4 h-4 text-[9px]' : 'w-5 h-5 text-[10px]'
+              }`}
               style={{ backgroundColor: color }}
             >
               ↔
             </span>
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Ancho / Ø</span>
-              <span className="font-bold text-xs" style={{ color: textColor }}>{numW} cm</span>
+            <div className="flex flex-col leading-tight">
+              <span className={`${isSmall ? 'text-[9px]' : 'text-[10px]'} uppercase tracking-wider font-semibold text-slate-500`}>
+                Ancho / Ø
+              </span>
+              <span className={`font-bold ${isSmall ? 'text-[11px]' : 'text-xs'}`} style={{ color: textColor }}>
+                {numW} cm
+              </span>
             </div>
           </div>
         )}

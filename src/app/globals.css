@@ -126,6 +126,14 @@ body {
     justify-content: space-between !important;
   }
 
+  .catalog-page[data-dense-page="true"] {
+    padding: 7.5mm 10mm !important;
+  }
+
+  .catalog-page[data-dense-page="true"] .grid {
+    gap: 3.5mm !important;
+  }
+
   /* Print image container rules */
   .cover-hero-img-container {
     height: 72mm !important;
@@ -135,10 +143,14 @@ body {
   }
 
   .product-card-img-container {
-    height: 52mm !important;
-    max-height: 52mm !important;
+    height: 50mm !important;
+    max-height: 50mm !important;
     width: 100% !important;
     overflow: hidden !important;
-    aspect-ratio: 1 / 1 !important;
+  }
+
+  .catalog-page[data-dense-page="true"] .product-card-img-container {
+    height: 36mm !important;
+    max-height: 36mm !important;
   }
 }

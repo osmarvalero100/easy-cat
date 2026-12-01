@@ -85,24 +85,25 @@ export const exportCatalogToPdfFile = async (
 
       // Deep clone the page element
       const clonedPage = pageEl.cloneNode(true) as HTMLElement;
+      const isDensePage = clonedPage.getAttribute('data-dense-page') === 'true';
 
-      // Force fixed A4 dimensions and strip screen artifacts (shadows, rounded corners, transforms)
+      // Force fixed A4 width and strip screen artifacts (shadows, rounded corners, transforms)
       clonedPage.style.display = 'flex';
       clonedPage.style.flexDirection = 'column';
       clonedPage.style.justifyContent = 'space-between';
       clonedPage.style.width = `${A4_WIDTH_PX}px`;
-      clonedPage.style.height = `${A4_HEIGHT_PX}px`;
+      clonedPage.style.height = 'auto';
       clonedPage.style.minHeight = `${A4_HEIGHT_PX}px`;
-      clonedPage.style.maxHeight = `${A4_HEIGHT_PX}px`;
+      clonedPage.style.maxHeight = 'none';
       clonedPage.style.boxSizing = 'border-box';
       clonedPage.style.margin = '0';
       clonedPage.style.boxShadow = 'none';
       clonedPage.style.borderRadius = '0';
       clonedPage.style.transform = 'none';
-      clonedPage.style.overflow = 'hidden';
+      clonedPage.style.overflow = 'visible';
 
-      // Uniform high-end editorial padding matching A4 print proportions
-      clonedPage.style.padding = '42px 48px';
+      // Editorial padding matching A4 print proportions (compact for 3-4 product pages)
+      clonedPage.style.padding = isDensePage ? '28px 38px' : '42px 48px';
 
       // Remove any interactive buttons (e.g. "Pedir por WhatsApp") and print-hidden items
       const interactiveButtons = clonedPage.querySelectorAll('button, .print\\:hidden');
@@ -115,15 +116,16 @@ export const exportCatalogToPdfFile = async (
         grid.classList.add('grid-cols-2');
         (grid as HTMLElement).style.display = 'grid';
         (grid as HTMLElement).style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
-        (grid as HTMLElement).style.gap = '20px';
+        (grid as HTMLElement).style.gap = isDensePage ? '12px' : '20px';
         (grid as HTMLElement).style.alignItems = 'stretch';
       });
 
-      // Ensure product image container is square and uniform
+      // Ensure product image container height fits cleanly within A4
       const productImgs = clonedPage.querySelectorAll('.product-card-img-container');
+      const targetImgHeight = isDensePage ? '136px' : '190px';
       productImgs.forEach((imgWrap) => {
-        (imgWrap as HTMLElement).style.height = '190px';
-        (imgWrap as HTMLElement).style.maxHeight = '190px';
+        (imgWrap as HTMLElement).style.height = targetImgHeight;
+        (imgWrap as HTMLElement).style.maxHeight = targetImgHeight;
         (imgWrap as HTMLElement).style.width = '100%';
         (imgWrap as HTMLElement).style.overflow = 'hidden';
       });
@@ -163,11 +165,36 @@ export const exportCatalogToPdfFile = async (
         })
       );
 
-      // Mount into staging container
+      // Mount into staging container (allow auto height temporarily to detect any overflow)
+      stagingContainer.style.height = 'auto';
+      stagingContainer.style.overflow = 'visible';
       stagingContainer.replaceChildren(clonedPage);
 
       // Brief pause for browser layout stabilization
       await new Promise((r) => setTimeout(r, 100));
+
+      let naturalHeight = clonedPage.scrollHeight;
+
+      // If an unusually dense 3-4 product page still exceeds A4 height, tighten image & spacing first
+      if (naturalHeight > A4_HEIGHT_PX && isDensePage) {
+        clonedPage.style.padding = '20px 32px';
+        grids.forEach((grid) => {
+          (grid as HTMLElement).style.gap = '10px';
+        });
+        productImgs.forEach((imgWrap) => {
+          (imgWrap as HTMLElement).style.height = '112px';
+          (imgWrap as HTMLElement).style.maxHeight = '112px';
+        });
+        await new Promise((r) => setTimeout(r, 40));
+        naturalHeight = clonedPage.scrollHeight;
+      }
+
+      const captureHeight = Math.max(A4_HEIGHT_PX, naturalHeight);
+      clonedPage.style.height = `${captureHeight}px`;
+      clonedPage.style.maxHeight = `${captureHeight}px`;
+      clonedPage.style.overflow = 'hidden';
+      stagingContainer.style.height = `${captureHeight}px`;
+      stagingContainer.style.overflow = 'hidden';
 
       const pageBg = getComputedStyle(pageEl).backgroundColor || '#FAF8F5';
 
@@ -179,7 +206,7 @@ export const exportCatalogToPdfFile = async (
         backgroundColor: pageBg,
         logging: false,
         width: A4_WIDTH_PX,
-        height: A4_HEIGHT_PX,
+        height: captureHeight,
         windowWidth: A4_WIDTH_PX,
       });
 
@@ -189,7 +216,21 @@ export const exportCatalogToPdfFile = async (
         pdf.addPage('a4', 'portrait');
       }
 
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+      if (captureHeight > A4_HEIGHT_PX) {
+        // Fill full A4 page with background color, then fit unclipped page proportionally
+        const rgbMatch = pageBg.match(/\d+/g);
+        if (rgbMatch && rgbMatch.length >= 3) {
+          pdf.setFillColor(Number(rgbMatch[0]), Number(rgbMatch[1]), Number(rgbMatch[2]));
+        } else {
+          pdf.setFillColor(250, 248, 245);
+        }
+        pdf.rect(0, 0, pdfWidth, pdfHeight, 'F');
+        const fitWidth = pdfWidth * (A4_HEIGHT_PX / captureHeight);
+        const offsetX = (pdfWidth - fitWidth) / 2;
+        pdf.addImage(imgData, 'JPEG', offsetX, 0, fitWidth, pdfHeight, undefined, 'FAST');
+      } else {
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+      }
     }
 
     onProgress?.('Guardando archivo PDF...');

@@ -29,6 +29,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 }) => {
   const { theme, contact } = catalog;
   const { palette } = theme;
+  const isDensePage = products.length > 2;
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(sectionTitle);
@@ -58,8 +59,13 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
   return (
     <div
-      className={`catalog-page relative w-full min-h-0 md:aspect-[1/1.414] mx-auto p-4 sm:p-6 md:p-8 flex flex-col justify-between overflow-visible md:overflow-hidden ${
-        isPrintMode ? 'shadow-none rounded-none aspect-[1/1.414] overflow-hidden' : 'shadow-xl rounded-sm'
+      data-dense-page={isDensePage ? 'true' : 'false'}
+      className={`catalog-page relative w-full mx-auto flex flex-col justify-between ${
+        isDensePage ? 'p-4 sm:p-5 md:p-6' : 'p-4 sm:p-6 md:p-8'
+      } ${
+        isPrintMode
+          ? 'min-h-0 shadow-none rounded-none aspect-[1/1.414] overflow-hidden'
+          : 'min-h-0 md:min-h-[960px] lg:min-h-[1060px] overflow-visible shadow-xl rounded-sm'
       } print:shadow-none print:m-0 print:rounded-none print:aspect-[1/1.414] print:overflow-hidden`}
       style={{
         backgroundColor: palette.background,
@@ -68,12 +74,16 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
     >
       {/* Page Header */}
       <div
-        className="relative z-10 pb-2.5 sm:pb-3 md:pb-4 border-b flex items-center justify-between gap-2.5 sm:gap-4"
+        className={`relative z-10 ${
+          isDensePage ? 'pb-2 sm:pb-2.5' : 'pb-2.5 sm:pb-3 md:pb-4'
+        } border-b flex items-center justify-between gap-2.5 sm:gap-4`}
         style={{ borderColor: palette.border }}
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
-            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center overflow-hidden border shadow-xs shrink-0"
+            className={`${
+              isDensePage ? 'w-9 h-9 sm:w-10 sm:h-10' : 'w-10 h-10 sm:w-12 sm:h-12'
+            } rounded-full flex items-center justify-center overflow-hidden border shadow-xs shrink-0`}
             style={{
               borderColor: `${palette.primary}30`,
               backgroundColor: hasCustomLogo(catalog.brandLogo) ? '#ffffff' : `${palette.primary}12`,
@@ -148,7 +158,9 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               ) : (
                 <>
                   <h2
-                    className={`font-serif text-lg sm:text-xl md:text-2xl font-normal uppercase tracking-wide truncate ${
+                    className={`font-serif ${
+                      isDensePage ? 'text-base sm:text-lg md:text-xl' : 'text-lg sm:text-xl md:text-2xl'
+                    } font-normal uppercase tracking-wide truncate ${
                       onUpdateSectionTitle && !isPrintMode ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
                     }`}
                     style={{ color: palette.primary }}
@@ -191,14 +203,18 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
       <div
         className={`relative z-10 my-1 md:my-auto py-1 grid ${
           isPrintMode ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'
-        } print:grid-cols-2 gap-3 sm:gap-3.5 md:gap-4 items-stretch w-full`}
+        } print:grid-cols-2 ${
+          isDensePage ? 'gap-2.5 sm:gap-3' : 'gap-3 sm:gap-3.5 md:gap-4'
+        } items-stretch w-full`}
       >
         {products.map((product) => (
           <div
             key={product.id}
             className={`group flex flex-col h-full bg-white/75 ${
               isPrintMode ? '' : 'backdrop-blur-xs'
-            } rounded-lg md:rounded-md border p-3 sm:p-3.5 shadow-2xs hover:shadow-md transition-all`}
+            } rounded-lg md:rounded-md border ${
+              isDensePage ? 'p-2.5 sm:p-3' : 'p-3 sm:p-3.5'
+            } shadow-2xs hover:shadow-md transition-all`}
             style={{
               borderColor: palette.border,
               backgroundColor: palette.cardBackground,
@@ -209,7 +225,11 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               product={product}
               paletteBorder={palette.border}
               isPrintMode={isPrintMode}
-              className="w-full aspect-[4/3] sm:aspect-square md:aspect-[16/10] max-h-[165px] sm:max-h-[185px] mb-2"
+              className={`w-full ${
+                isDensePage
+                  ? 'h-[150px] md:h-[136px] mb-1.5'
+                  : 'aspect-[4/3] sm:aspect-square md:aspect-[16/10] max-h-[165px] sm:max-h-[185px] mb-2'
+              }`}
             />
 
             {/* Title & SKU & Price */}
@@ -263,43 +283,51 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
               accentColor={palette.accent || palette.primary}
               onOpenModal={setSelectedProductForModal}
               isPrintMode={isPrintMode}
+              className={
+                isDensePage
+                  ? 'text-[11px] leading-snug opacity-85 line-clamp-3'
+                  : undefined
+              }
             />
 
             {/* Visual Dimension Indicator (Alto ↕ y Ancho ↔) */}
             {theme.showDimensionsVisual && ((Number(product.heightCm) > 0) || (Number(product.widthCm) > 0)) && (
-              <div className="mb-1.5">
+              <div className={isDensePage ? 'mb-1' : 'mb-1.5'}>
                 <VisualDimensionIndicator
                   heightCm={product.heightCm}
                   widthCm={product.widthCm}
                   color={palette.primary}
                   textColor={palette.textPrimary}
+                  size={isDensePage ? 'sm' : 'default'}
                 />
               </div>
             )}
 
             {/* Fragrances Badges */}
             {theme.showFragrances && product.fragrances && product.fragrances.length > 0 && (
-              <div className="mb-1.5">
+              <div className={isDensePage ? 'mb-1' : 'mb-1.5'}>
                 <FragranceBadgeList
                   fragrances={product.fragrances}
                   color={palette.primary}
+                  compact={isDensePage}
                 />
               </div>
             )}
 
             {/* Available Colors Swatches */}
             {theme.showColorSwatches && product.colors && product.colors.length > 0 && (
-              <div className="mb-1.5">
-                <ColorSwatchList colors={product.colors} />
+              <div className={isDensePage ? 'mb-1' : 'mb-1.5'}>
+                <ColorSwatchList colors={product.colors} compact={isDensePage} />
               </div>
             )}
 
             {/* Included Items Badges */}
             {(theme.showIncludes ?? true) && product.includes && product.includes.length > 0 && (
-              <div className="mb-1.5">
+              <div className={isDensePage ? 'mb-1' : 'mb-1.5'}>
                 <IncludesBadgeList
                   includes={product.includes}
                   color={palette.primary}
+                  compact={isDensePage}
                 />
               </div>
             )}
@@ -307,7 +335,9 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
             {/* Extra Specs: Burn Time / Wax Type */}
             {(product.burnTimeHours || product.waxType) && (
               <div
-                className="flex flex-wrap items-center gap-2.5 text-[10px] text-slate-500 pt-1 border-t mb-1.5"
+                className={`flex flex-wrap items-center gap-2.5 text-[10px] text-slate-500 pt-1 border-t ${
+                  isDensePage ? 'mb-1' : 'mb-1.5'
+                }`}
                 style={{ borderColor: `${palette.border}80` }}
               >
                 {product.burnTimeHours && (
@@ -325,7 +355,7 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
             {/* Interactive WhatsApp Order Button (Omitted in PDF print) */}
             {!isPrintMode && contact.whatsapp && (
-              <div className="mt-auto pt-2">
+              <div className={isDensePage ? 'mt-auto pt-1.5' : 'mt-auto pt-2'}>
                 <button
                   type="button"
                   onClick={() => handleWhatsAppOrder(product)}
@@ -354,7 +384,9 @@ export const CatalogProductPage: React.FC<CatalogProductPageProps> = ({
 
       {/* Page Footer */}
       <div
-        className="relative z-10 pt-3 border-t flex justify-between items-center text-[10px] md:text-xs tracking-wider uppercase opacity-70 gap-2"
+        className={`relative z-10 ${
+          isDensePage ? 'pt-2' : 'pt-3'
+        } border-t flex justify-between items-center text-[10px] md:text-xs tracking-wider uppercase opacity-70 gap-2`}
         style={{ borderColor: palette.border }}
       >
         <span className="truncate min-w-0">{catalog.brandName}</span>
