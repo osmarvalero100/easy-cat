@@ -1,28 +1,41 @@
-import React, { useState, useEffect } from 'react';
-import { Product, SeasonKey } from '@/types/catalog';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Product } from '@/types/catalog';
 import {
   X,
   Sparkles,
   Wand2,
-  FileText,
-  ListPlus,
   Loader2,
   Check,
   AlertCircle,
   Settings,
-  Image as ImageIcon,
   RefreshCw,
+  ClipboardCheck,
 } from 'lucide-react';
+
+export interface CatalogAuditSuggestion {
+  productId: string;
+  productName: string;
+  originalDescription: string;
+  originalAttributes: string[];
+  severity: 'high' | 'medium' | 'low';
+  issues: string[];
+  reason: string;
+  improvedDescription: string;
+  suggestedAttributes: string[];
+  suggestedDiscountLabel: string | null;
+}
 
 interface AIAssistantModalProps {
   isOpen: boolean;
   onClose: () => void;
   brandName: string;
   seasonTag?: string;
-  initialTab?: 'intro' | 'extract' | 'cover';
+  products?: Product[];
+  initialTab?: 'intro' | 'extract' | 'cover' | 'audit';
   onApplyIntroText?: (intro: string) => void;
   onAddExtractedProducts?: (products: Partial<Product>[]) => void;
   onApplyCoverImage?: (imageUrl: string) => void;
+  onApplyCatalogAudit?: (suggestions: CatalogAuditSuggestion[]) => void;
   onOpenAISettings: () => void;
 }
 
@@ -31,16 +44,19 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   onClose,
   brandName,
   seasonTag,
+  products = [],
   initialTab = 'cover',
   onApplyIntroText,
   onAddExtractedProducts,
   onApplyCoverImage,
+  onApplyCatalogAudit,
   onOpenAISettings,
 }) => {
-  const [activeTab, setActiveTab] = useState<'intro' | 'extract' | 'cover'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'intro' | 'extract' | 'cover' | 'audit'>(initialTab);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeAIConfig, setActiveAIConfig] = useState<{ provider: string; modelName?: string } | null>(null);
+  const [selectedAuditIds, setSelectedAuditIds] = useState<Set<string>>(new Set());
 
   // Form states
   const [coverIdea, setCoverIdea] = useState('');
@@ -54,6 +70,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       }
       setErrorMsg(null);
       setGeneratedResult(null);
+      setSelectedAuditIds(new Set());
       setIsCoverImageLoading(true);
       setCoverImageError(false);
 
@@ -77,6 +94,31 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
 
   // Result preview
   const [generatedResult, setGeneratedResult] = useState<any>(null);
+
+  const auditStats = useMemo(() => {
+    let missingDesc = 0;
+    let longDesc = 0;
+    let missingAttrs = 0;
+    let unlabeledDiscount = 0;
+
+    products.forEach((p) => {
+      const desc = (p.description || '').trim();
+      const words = desc ? desc.split(/\s+/).length : 0;
+      if (!desc) missingDesc++;
+      else if (words > 45) longDesc++;
+      if (!Array.isArray(p.fragrances) || p.fragrances.length === 0) missingAttrs++;
+      if (p.originalPrice && p.originalPrice > p.price && !p.discountLabel) unlabeledDiscount++;
+    });
+
+    return {
+      total: products.length,
+      auditedCount: Math.min(products.length, 35),
+      missingDesc,
+      longDesc,
+      missingAttrs,
+      unlabeledDiscount,
+    };
+  }, [products]);
 
   if (!isOpen) return null;
 
@@ -111,6 +153,23 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         userIdea: coverIdea.trim(),
         seed: Math.floor(Math.random() * 10000000),
       };
+    } else if (activeTab === 'audit') {
+      task = 'catalog_audit';
+      payload = {
+        brandName,
+        seasonTag,
+        products: products.slice(0, 35).map((p) => ({
+          id: p.id,
+          name: p.name,
+          description: p.description,
+          fragrances: p.fragrances,
+          waxType: p.waxType,
+          colors: p.colors,
+          price: p.price,
+          originalPrice: p.originalPrice,
+          discountLabel: p.discountLabel,
+        })),
+      };
     }
 
     try {
@@ -144,6 +203,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       }
 
       setGeneratedResult(data.result);
+      if (activeTab === 'audit' && Array.isArray(data.result?.suggestions)) {
+        setSelectedAuditIds(
+          new Set(data.result.suggestions.map((s: CatalogAuditSuggestion) => s.productId))
+        );
+      }
     } catch (err: any) {
       console.error('AI generation error:', err);
       setErrorMsg(err?.message ? `Error de conexión: ${err.message}` : 'Error de conexión al generar con IA.');
@@ -165,8 +229,24 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       if (generatedResult.imageUrl) {
         onApplyCoverImage(generatedResult.imageUrl);
       }
+    } else if (activeTab === 'audit' && onApplyCatalogAudit) {
+      const allSuggestions: CatalogAuditSuggestion[] = Array.isArray(generatedResult.suggestions)
+        ? generatedResult.suggestions
+        : [];
+      const chosen = allSuggestions.filter((s) => selectedAuditIds.has(s.productId));
+      if (chosen.length === 0) return;
+      onApplyCatalogAudit(chosen);
     }
     onClose();
+  };
+
+  const toggleAuditSelection = (productId: string) => {
+    setSelectedAuditIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
   };
 
   return (
@@ -266,6 +346,26 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             }`}
           >
             Extractor de Productos
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('audit');
+              setGeneratedResult(null);
+              setErrorMsg(null);
+            }}
+            className={`pb-3 text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap relative flex items-center gap-1 ${
+              activeTab === 'audit'
+                ? 'text-amber-900 border-b-2 border-amber-900'
+                : 'text-stone-400 hover:text-stone-700'
+            }`}
+          >
+            <span>Auditoría Editorial</span>
+            {products.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-stone-200/80 text-stone-700 font-mono">
+                {products.length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -384,18 +484,73 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             </div>
           )}
 
+          {activeTab === 'audit' && (
+            <div className="space-y-3">
+              <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-stone-800">
+                    <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+                    <span>Diagnóstico rápido del catálogo ({auditStats.total} productos)</span>
+                  </div>
+                  {auditStats.total > 35 && (
+                    <span className="text-[10px] text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full font-semibold">
+                      Se auditarán los primeros 35
+                    </span>
+                  )}
+                </div>
+
+                {auditStats.total === 0 ? (
+                  <p className="text-xs text-stone-500 italic">
+                    Agrega al menos un producto al catálogo para ejecutar la auditoría editorial.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div className="p-2 bg-white rounded-xl border border-stone-200/80 text-center">
+                      <div className={`text-sm font-bold ${auditStats.missingDesc > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                        {auditStats.missingDesc}
+                      </div>
+                      <div className="text-[10px] text-stone-500">Sin descripción</div>
+                    </div>
+                    <div className="p-2 bg-white rounded-xl border border-stone-200/80 text-center">
+                      <div className={`text-sm font-bold ${auditStats.longDesc > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
+                        {auditStats.longDesc}
+                      </div>
+                      <div className="text-[10px] text-stone-500">Texto largo (&gt;45 pal.)</div>
+                    </div>
+                    <div className="p-2 bg-white rounded-xl border border-stone-200/80 text-center">
+                      <div className={`text-sm font-bold ${auditStats.missingAttrs > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
+                        {auditStats.missingAttrs}
+                      </div>
+                      <div className="text-[10px] text-stone-500">Sin atributos</div>
+                    </div>
+                    <div className="p-2 bg-white rounded-xl border border-stone-200/80 text-center">
+                      <div className={`text-sm font-bold ${auditStats.unlabeledDiscount > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
+                        {auditStats.unlabeledDiscount}
+                      </div>
+                      <div className="text-[10px] text-stone-500">Oferta sin etiqueta</div>
+                    </div>
+                  </div>
+                )}
+
+                <p className="text-[11px] text-stone-500 leading-relaxed">
+                  La IA revisará cada producto para unificar el tono de marca, ajustar textos al espacio A4 (máx. 45 palabras) y sugerir atributos faltantes. Podrás aprobar o descartar cada cambio antes de aplicarlo.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Generate Button */}
           <div className="pt-2">
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={isLoading}
+              disabled={isLoading || (activeTab === 'audit' && auditStats.total === 0)}
               className="w-full py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center space-x-2 disabled:opacity-50"
             >
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
-                  <span>Generando con IA...</span>
+                  <span>{activeTab === 'audit' ? 'Auditando catálogo con IA...' : 'Generando con IA...'}</span>
                 </>
               ) : (
                 <>
@@ -405,6 +560,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                       ? 'Generar Foto de Portada con IA'
                       : activeTab === 'intro'
                       ? 'Redactar Manifiesto Editorial'
+                      : activeTab === 'audit'
+                      ? 'Auditar y Pulir Catálogo con IA'
                       : 'Estructurar y Extraer Productos'}
                   </span>
                 </>
@@ -418,15 +575,22 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Resultado Generado</span>
+                  <span>{activeTab === 'audit' ? 'Resultado de Auditoría' : 'Resultado Generado'}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={handleApply}
-                  className="px-3 py-1 bg-amber-900 hover:bg-amber-800 text-white rounded-lg text-xs font-bold shadow-xs transition"
-                >
-                  {activeTab === 'cover' ? 'Aplicar como Portada' : 'Aplicar al Catálogo'}
-                </button>
+                {!(activeTab === 'audit' && (!Array.isArray(generatedResult.suggestions) || generatedResult.suggestions.length === 0)) && (
+                  <button
+                    type="button"
+                    onClick={handleApply}
+                    disabled={activeTab === 'audit' && selectedAuditIds.size === 0}
+                    className="px-3 py-1 bg-amber-900 hover:bg-amber-800 disabled:opacity-40 text-white rounded-lg text-xs font-bold shadow-xs transition cursor-pointer"
+                  >
+                    {activeTab === 'cover'
+                      ? 'Aplicar como Portada'
+                      : activeTab === 'audit'
+                      ? `Aplicar ${selectedAuditIds.size} ${selectedAuditIds.size === 1 ? 'mejora' : 'mejoras'}`
+                      : 'Aplicar al Catálogo'}
+                  </button>
+                )}
               </div>
 
               {activeTab === 'cover' && generatedResult.imageUrl && (
@@ -549,6 +713,154 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {activeTab === 'audit' && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-amber-200/70">
+                    <div className="flex items-center gap-2.5 flex-1">
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold font-mono ${
+                          generatedResult.score >= 85
+                            ? 'bg-emerald-100 text-emerald-900'
+                            : generatedResult.score >= 60
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-rose-100 text-rose-900'
+                        }`}
+                      >
+                        {generatedResult.score ?? 80}/100
+                      </span>
+                      <p className="text-xs text-stone-700 leading-relaxed">
+                        {generatedResult.summary}
+                      </p>
+                    </div>
+                  </div>
+
+                  {Array.isArray(generatedResult.suggestions) && generatedResult.suggestions.length > 0 ? (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-[11px] text-stone-600">
+                        <span>
+                          Se proponen mejoras para <strong>{generatedResult.suggestions.length}</strong>{' '}
+                          {generatedResult.suggestions.length === 1 ? 'producto' : 'productos'}:
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedAuditIds(
+                                new Set(
+                                  generatedResult.suggestions.map(
+                                    (s: CatalogAuditSuggestion) => s.productId
+                                  )
+                                )
+                              )
+                            }
+                            className="font-semibold text-amber-900 hover:underline cursor-pointer"
+                          >
+                            Seleccionar todo
+                          </button>
+                          <span>·</span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAuditIds(new Set())}
+                            className="font-semibold text-stone-500 hover:underline cursor-pointer"
+                          >
+                            Ninguno
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                        {generatedResult.suggestions.map((item: CatalogAuditSuggestion) => {
+                          const isChecked = selectedAuditIds.has(item.productId);
+                          return (
+                            <div
+                              key={item.productId}
+                              onClick={() => toggleAuditSelection(item.productId)}
+                              className={`p-3 rounded-xl border transition cursor-pointer space-y-2 ${
+                                isChecked
+                                  ? 'bg-white border-amber-400 shadow-2xs'
+                                  : 'bg-stone-50/70 border-stone-200 opacity-70'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-start gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={() => toggleAuditSelection(item.productId)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="mt-0.5 rounded border-amber-400 text-amber-900 focus:ring-amber-700"
+                                  />
+                                  <div>
+                                    <div className="text-xs font-bold text-stone-900">
+                                      {item.productName}
+                                    </div>
+                                    <div className="flex flex-wrap gap-1 mt-1">
+                                      {item.issues.map((issue, idx) => (
+                                        <span
+                                          key={idx}
+                                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                            item.severity === 'high'
+                                              ? 'bg-rose-100 text-rose-800'
+                                              : item.severity === 'medium'
+                                              ? 'bg-amber-100 text-amber-900'
+                                              : 'bg-stone-100 text-stone-700'
+                                          }`}
+                                        >
+                                          {issue}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-1.5 text-[11px] pl-6">
+                                <div className="text-stone-500">
+                                  <span className="font-semibold text-stone-600">Antes: </span>
+                                  {item.originalDescription ? (
+                                    <span className="line-through">{item.originalDescription}</span>
+                                  ) : (
+                                    <span className="italic">(Sin descripción)</span>
+                                  )}
+                                </div>
+                                <div className="text-stone-900 bg-emerald-50/70 border border-emerald-200/70 p-2 rounded-lg">
+                                  <span className="font-bold text-emerald-900">Propuesta: </span>
+                                  <span className="font-serif italic">"{item.improvedDescription}"</span>
+                                </div>
+
+                                {item.suggestedAttributes.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    <span className="font-semibold text-stone-600">Atributos:</span>
+                                    {item.suggestedAttributes.map((attr, idx) => (
+                                      <span
+                                        key={idx}
+                                        className="px-1.5 py-0.5 bg-amber-100/80 text-amber-950 rounded text-[10px] font-medium"
+                                      >
+                                        {attr}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {item.suggestedDiscountLabel && (
+                                  <div className="text-[10px] font-semibold text-rose-700">
+                                    Etiqueta de oferta sugerida: "{item.suggestedDiscountLabel}"
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 font-medium">
+                      ¡Excelente! Todos los productos del catálogo cumplen con los criterios editoriales A4.
+                    </div>
+                  )}
                 </div>
               )}
             </div>

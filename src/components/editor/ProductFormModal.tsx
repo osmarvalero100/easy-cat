@@ -47,6 +47,7 @@ interface ProductFormModalProps {
   groups?: ProductGroup[];
   defaultGroupId?: string;
   allProducts?: Product[];
+  brandName?: string;
 }
 
 const DEFAULT_SUGGESTED_INCLUDES = [
@@ -80,6 +81,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   groups = [],
   defaultGroupId,
   allProducts = [],
+  brandName,
 }) => {
   const [mounted, setMounted] = useState(false);
 
@@ -160,6 +162,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setDiscountedPrice(discPrice);
     setDiscountLabel(product?.discountLabel || '');
     setDiscountScope('single');
+    setVisionError(null);
+    setVisionSuggestion(null);
+    setVisionAutoApplied(false);
 
     if (product) {
       const initImgs = Array.isArray(product.images) && product.images.length > 0
@@ -242,6 +247,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [newIncludeItem, setNewIncludeItem] = useState('');
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [autoAnalyzeOnUpload, setAutoAnalyzeOnUpload] = useState(true);
+  const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
+  const [visionError, setVisionError] = useState<string | null>(null);
+  const [visionAutoApplied, setVisionAutoApplied] = useState(false);
+  const [visionSuggestion, setVisionSuggestion] = useState<{
+    name: string;
+    description: string;
+    material: string;
+    suggestedAttributes: string[];
+    suggestedColors: CandleColor[];
+  } | null>(null);
 
   const handleGenerateAIDescription = async () => {
     setIsGeneratingAI(true);
@@ -290,6 +306,137 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setAiError(err?.message ? `Error de conexión: ${err.message}` : 'Error de conexión con la IA.');
     } finally {
       setIsGeneratingAI(false);
+    }
+  };
+
+  const applyVisionResult = (
+    result: {
+      name: string;
+      description: string;
+      material: string;
+      suggestedAttributes: string[];
+      suggestedColors: CandleColor[];
+    },
+    mode: 'empty_only' | 'replace_all'
+  ) => {
+    setFormData((prev) => {
+      const nextName =
+        mode === 'replace_all'
+          ? result.name || prev.name
+          : !prev.name.trim() && result.name
+          ? result.name
+          : prev.name;
+      const nextDesc =
+        mode === 'replace_all'
+          ? result.description || prev.description
+          : !prev.description.trim() && result.description
+          ? result.description
+          : prev.description;
+      const nextMaterial =
+        mode === 'replace_all'
+          ? result.material || prev.waxType
+          : !(prev.waxType || '').trim() && result.material
+          ? result.material
+          : prev.waxType;
+      const nextAttrs =
+        mode === 'replace_all'
+          ? result.suggestedAttributes.length > 0
+            ? result.suggestedAttributes
+            : prev.fragrances
+          : prev.fragrances.length === 0 && result.suggestedAttributes.length > 0
+          ? result.suggestedAttributes
+          : prev.fragrances;
+      const nextColors =
+        mode === 'replace_all'
+          ? result.suggestedColors.length > 0
+            ? result.suggestedColors
+            : prev.colors
+          : prev.colors.length === 0 && result.suggestedColors.length > 0
+          ? result.suggestedColors
+          : prev.colors;
+
+      return {
+        ...prev,
+        name: nextName,
+        description: nextDesc,
+        waxType: nextMaterial,
+        fragrances: nextAttrs,
+        colors: nextColors,
+      };
+    });
+  };
+
+  const analyzeProductImageWithAI = async (
+    imageUrl: string,
+    options?: { autoMode?: boolean }
+  ) => {
+    if (!imageUrl || isAnalyzingImage) return;
+    const autoMode = Boolean(options?.autoMode);
+    setIsAnalyzingImage(true);
+    setVisionError(null);
+    setVisionAutoApplied(false);
+    if (!autoMode) {
+      setVisionSuggestion(null);
+    }
+
+    try {
+      const res = await fetch('/api/ai/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          task: 'analyze_product_image',
+          payload: {
+            image: imageUrl,
+            brandName: brandName || 'Marca de Autor',
+          },
+        }),
+      });
+
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {}
+
+      if (!res.ok) {
+        if (autoMode && data?.code === 'NO_AI_CONFIGURED') {
+          return;
+        }
+        if (data?.code === 'NO_AI_CONFIGURED') {
+          setVisionError('No tienes una clave de IA configurada. Ve a Asistente IA > Configuración.');
+        } else {
+          setVisionError(data?.error || `Error (${res.status}): No se pudo analizar la fotografía con IA.`);
+        }
+        return;
+      }
+
+      const r = data?.result;
+      if (!r) {
+        if (!autoMode) setVisionError('La IA no devolvió datos válidos para esta fotografía.');
+        return;
+      }
+
+      const parsed = {
+        name: typeof r.name === 'string' ? r.name : '',
+        description: typeof r.description === 'string' ? r.description : '',
+        material: typeof r.material === 'string' ? r.material : '',
+        suggestedAttributes: Array.isArray(r.suggestedAttributes) ? r.suggestedAttributes : [],
+        suggestedColors: Array.isArray(r.suggestedColors) ? r.suggestedColors : [],
+      };
+
+      setVisionSuggestion(parsed);
+
+      if (autoMode) {
+        applyVisionResult(parsed, 'empty_only');
+        setVisionAutoApplied(true);
+      }
+    } catch (err: any) {
+      if (!autoMode) {
+        setVisionError(
+          err?.message ? `Error de conexión: ${err.message}` : 'Error de conexión al analizar la foto.'
+        );
+      }
+    } finally {
+      setIsAnalyzingImage(false);
     }
   };
 
@@ -374,6 +521,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             image: updated[0] || '',
           };
         });
+
+        if (
+          autoAnalyzeOnUpload &&
+          (!formData.name.trim() || !formData.description.trim() || formData.colors.length === 0)
+        ) {
+          void analyzeProductImageWithAI(processed[0], { autoMode: true });
+        }
       }
     } finally {
       setIsUploadingImages(false);
@@ -1265,7 +1419,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
           {/* Multi-Image Upload & Gallery Manager */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-700">
                   Fotografías del Producto *
@@ -1274,9 +1428,24 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   Sube múltiples fotografías (ángulos, detalles, empaque). La primera foto será la portada principal.
                 </p>
               </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-semibold border border-stone-200">
-                {currentImagesList.length} {currentImagesList.length === 1 ? 'foto' : 'fotos'}
-              </span>
+              <div className="flex items-center gap-2">
+                <label
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-[11px] font-semibold text-amber-900 cursor-pointer select-none"
+                  title="Cuando subas una foto y falten datos, la IA completará nombre, descripción, atributos y colores automáticamente"
+                >
+                  <input
+                    type="checkbox"
+                    checked={autoAnalyzeOnUpload}
+                    onChange={(e) => setAutoAnalyzeOnUpload(e.target.checked)}
+                    className="rounded border-amber-400 text-amber-700 focus:ring-amber-600"
+                  />
+                  <Sparkles className="w-3 h-3 text-amber-600" />
+                  <span>Auto-completar con IA al subir</span>
+                </label>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-semibold border border-stone-200">
+                  {currentImagesList.length} {currentImagesList.length === 1 ? 'foto' : 'fotos'}
+                </span>
+              </div>
             </div>
 
             {/* Thumbnails Grid */}
@@ -1421,6 +1590,23 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               {currentImagesList.length > 0 && (
                 <button
                   type="button"
+                  onClick={() => analyzeProductImageWithAI(currentImagesList[0], { autoMode: false })}
+                  disabled={isAnalyzingImage}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/90 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                  title="Analiza la fotografía principal con IA para sugerir nombre, descripción, material, atributos y colores"
+                >
+                  {isAnalyzingImage ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  )}
+                  <span>{isAnalyzingImage ? 'Analizando foto...' : 'Analizar Foto con IA'}</span>
+                </button>
+              )}
+
+              {currentImagesList.length > 0 && (
+                <button
+                  type="button"
                   onClick={() => {
                     setPreviewModalIndex(0);
                     setPreviewModalOpen(true);
@@ -1439,6 +1625,113 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </span>
               )}
             </div>
+
+            {visionError && (
+              <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center justify-between gap-2">
+                <span>{visionError}</span>
+                <button
+                  type="button"
+                  onClick={() => setVisionError(null)}
+                  className="text-rose-500 hover:text-rose-800"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {visionSuggestion && (
+              <div className="p-3.5 bg-amber-50/70 border border-amber-300/80 rounded-xl space-y-2.5 animate-in fade-in duration-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950">
+                    <Sparkles className="w-4 h-4 text-amber-600" />
+                    <span>
+                      {visionAutoApplied
+                        ? 'Campos vacíos completados desde tu fotografía'
+                        : 'Análisis visual con IA listo para aplicar'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {!visionAutoApplied && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applyVisionResult(visionSuggestion, 'empty_only');
+                          setVisionAutoApplied(true);
+                        }}
+                        className="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                      >
+                        Completar vacíos
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        applyVisionResult(visionSuggestion, 'replace_all');
+                        setVisionSuggestion(null);
+                        setVisionAutoApplied(false);
+                      }}
+                      className="px-2.5 py-1 bg-amber-900 hover:bg-amber-950 text-white rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+                    >
+                      <Check className="w-3 h-3" />
+                      <span>{visionAutoApplied ? 'Sobrescribir todo con esto' : 'Reemplazar todo'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVisionSuggestion(null);
+                        setVisionAutoApplied(false);
+                      }}
+                      className="p-1 text-stone-400 hover:text-stone-700"
+                      title="Cerrar resumen"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-white/80 p-2.5 rounded-lg border border-amber-200/70">
+                  <div>
+                    <span className="font-bold text-stone-600">Nombre: </span>
+                    <span className="text-stone-900 font-semibold">{visionSuggestion.name || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-stone-600">Material: </span>
+                    <span className="text-stone-900">{visionSuggestion.material || '—'}</span>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="font-bold text-stone-600">Descripción: </span>
+                    <span className="text-stone-800 italic">"{visionSuggestion.description}"</span>
+                  </div>
+                  {visionSuggestion.suggestedAttributes.length > 0 && (
+                    <div className="sm:col-span-2 flex flex-wrap items-center gap-1">
+                      <span className="font-bold text-stone-600 mr-1">Atributos:</span>
+                      {visionSuggestion.suggestedAttributes.map((attr, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-medium"
+                        >
+                          {attr}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {visionSuggestion.suggestedColors.length > 0 && (
+                    <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-stone-600">Colores detectados:</span>
+                      {visionSuggestion.suggestedColors.map((c, idx) => (
+                        <span key={idx} className="inline-flex items-center gap-1 text-[10px] text-stone-800">
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-stone-300 inline-block"
+                            style={{ backgroundColor: c.hex }}
+                          />
+                          <span>{c.name}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* URL Input Dropdown */}
             {showUrlInput && (

@@ -10,10 +10,101 @@ try {
 }
 
 interface GenerateRequest {
-  task: 'product_description' | 'batch_extract' | 'intro_text' | 'suggest_palette' | 'cover_image';
+  task:
+    | 'product_description'
+    | 'batch_extract'
+    | 'intro_text'
+    | 'suggest_palette'
+    | 'cover_image'
+    | 'analyze_product_image'
+    | 'catalog_audit';
   payload: any;
   provider?: string;
   model?: string;
+}
+
+interface ResolvedImage {
+  mimeType: string;
+  base64Data: string;
+  dataUrl: string;
+}
+
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (
+    lower === 'localhost' ||
+    lower === '::1' ||
+    lower === '[::1]' ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal')
+  ) {
+    return true;
+  }
+  const ipv4Match = lower.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const [, a, b] = ipv4Match.map(Number);
+    if (
+      a === 127 ||
+      a === 10 ||
+      a === 0 ||
+      (a === 169 && b === 254) ||
+      (a === 192 && b === 168) ||
+      (a === 172 && b >= 16 && b <= 31)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function resolveImageToBase64(imageInput: string): Promise<ResolvedImage> {
+  if (!imageInput || typeof imageInput !== 'string') {
+    throw new Error('Debes proporcionar una imagen válida para analizar.');
+  }
+
+  const trimmed = imageInput.trim();
+  const dataUrlMatch = trimmed.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+  if (dataUrlMatch) {
+    const mimeType = dataUrlMatch[1];
+    const base64Data = dataUrlMatch[2].replace(/\s+/g, '');
+    return {
+      mimeType,
+      base64Data,
+      dataUrl: `data:${mimeType};base64,${base64Data}`,
+    };
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(trimmed);
+  } catch {
+    throw new Error('Formato de imagen no válido. Usa una foto subida o una URL HTTPS.');
+  }
+
+  if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+    throw new Error('Solo se admiten imágenes en formato base64 o enlaces HTTP/HTTPS.');
+  }
+  if (isPrivateOrLocalHostname(parsedUrl.hostname)) {
+    throw new Error('No se permiten direcciones locales o privadas para analizar imágenes.');
+  }
+
+  const imgRes = await fetch(parsedUrl.toString(), { signal: AbortSignal.timeout(10000) });
+  if (!imgRes.ok) {
+    throw new Error(`No se pudo descargar la imagen para analizarla (${imgRes.status}).`);
+  }
+
+  const contentType = (imgRes.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const mimeType = contentType.startsWith('image/') ? contentType : 'image/jpeg';
+  const buffer = Buffer.from(await imgRes.arrayBuffer());
+  if (buffer.length > 8 * 1024 * 1024) {
+    throw new Error('La imagen supera el tamaño máximo permitido (8 MB) para análisis con IA.');
+  }
+  const base64Data = buffer.toString('base64');
+  return {
+    mimeType,
+    base64Data,
+    dataUrl: `data:${mimeType};base64,${base64Data}`,
+  };
 }
 
 export async function POST(request: Request) {
@@ -52,6 +143,8 @@ export async function POST(request: Request) {
     // Build system prompt and user prompt based on task
     let systemPrompt = '';
     let userPrompt = '';
+    let resolvedImage: ResolvedImage | null = null;
+    const maxTokens = task === 'catalog_audit' ? 4096 : 1200;
 
     if (task === 'product_description') {
       systemPrompt =
@@ -143,6 +236,94 @@ Responde ÚNICAMENTE un JSON con esta estructura exacta:
   "conceptTitle": "Título corto y poético en español para el concepto (ej: Calidez Festiva Tradicional)",
   "aestheticSummary": "Breve explicación en español de 1-2 frases sobre la composición visual y la iluminación elegida"
 }`;
+    } else if (task === 'analyze_product_image') {
+      resolvedImage = await resolveImageToBase64(payload?.image);
+      systemPrompt =
+        'Eres un curador de producto y copywriter editorial de lujo para catálogos comerciales (estilo Kinfolk, Zara Home, Vogue). Analizas fotografías reales de productos con precisión visual objetiva y redactas fichas comerciales en español.';
+      userPrompt = `Observa cuidadosamente esta fotografía de producto y extrae su ficha comercial para un catálogo editorial A4.
+Contexto de marca (solo referencia de estilo, NO inventes un producto distinto al de la foto): ${payload?.brandName || 'Marca de Autor'}
+
+REGLAS CRÍTICAS:
+1. Describe EXCLUSIVAMENTE lo que realmente se observa en la fotografía (ropa, calzado, cerámica, joyería, alimentos, cosmética, velas, decoración, etc.). CERO sesgo hacia categorías no visibles.
+2. "name": Nombre comercial atractivo y conciso en español (3 a 6 palabras).
+3. "description": Descripción sensorial y persuasiva en español de MÁXIMO 45 palabras, lista para diagramación A4.
+4. "material": Material o composición principal visible (ej. "Lana tejida", "Cerámica gres esmaltada", "Cuero natural", "Acero inoxidable", "Cera vegetal").
+5. "suggestedAttributes": Arreglo de exactamente 3 atributos o detalles destacados observables en la foto (ej. acabado, textura, estilo, uso).
+6. "suggestedColors": Arreglo de 1 a 3 colores principales visibles en el producto (no del fondo neutro, salvo si es parte del producto), cada uno con "name" en español y "hex" hexadecimal válido (#RRGGBB).
+
+Responde ÚNICAMENTE un JSON con esta estructura exacta:
+{
+  "name": "Nombre comercial del producto",
+  "description": "Descripción sensorial elegante de máximo 45 palabras",
+  "material": "Material principal visible",
+  "suggestedAttributes": ["Atributo 1", "Atributo 2", "Atributo 3"],
+  "suggestedColors": [
+    { "name": "Nombre del color", "hex": "#2D4A3E" }
+  ]
+}`;
+    } else if (task === 'catalog_audit') {
+      const inputProducts = Array.isArray(payload?.products) ? payload.products.slice(0, 35) : [];
+      if (inputProducts.length === 0) {
+        return NextResponse.json(
+          { error: 'El catálogo no tiene productos para auditar.' },
+          { status: 400 }
+        );
+      }
+
+      const compactProducts = inputProducts.map((p: any) => ({
+        id: String(p.id),
+        name: String(p.name || 'Sin nombre'),
+        description: String(p.description || ''),
+        wordCount: String(p.description || '').trim() ? String(p.description || '').trim().split(/\s+/).length : 0,
+        attributes: Array.isArray(p.fragrances) ? p.fragrances : [],
+        material: p.waxType || '',
+        colorsCount: Array.isArray(p.colors) ? p.colors.length : 0,
+        hasDiscountWithoutLabel: Boolean(p.originalPrice && Number(p.originalPrice) > Number(p.price) && !p.discountLabel),
+      }));
+
+      systemPrompt =
+        'Eres un Director Editorial y Editor Jefe de catálogos impresos A4 de alta gama. Auditas fichas de productos para unificar tono comercial, corregir descripciones vacías o demasiado largas (>45 palabras) que rompen la grilla A4, y enriquecer atributos clave sin inventar categorías ajenas a cada producto.';
+      userPrompt = `Audita los siguientes productos del catálogo:
+Marca: ${payload?.brandName || 'Marca de Autor'}
+Colección / Temporada: ${payload?.seasonTag || 'Colección Actual'}
+
+Productos (JSON):
+${JSON.stringify(compactProducts)}
+
+CRITERIOS DE AUDITORÍA:
+1. Revisa cada producto buscando:
+   - Descripción vacía, muy corta (< 8 palabras) o genérica.
+   - Descripción demasiado larga (> 45 palabras) que desborda la tarjeta A4.
+   - Tono comercial poco atractivo o inconsistente frente al estilo de la marca.
+   - Falta de atributos destacados ("attributes" vacío o menor a 2 elementos).
+   - Producto con descuento activo sin etiqueta ("hasDiscountWithoutLabel": true).
+2. Incluye en "suggestions" ÚNICAMENTE los productos que realmente necesiten mejora o pulido editorial. Si un producto ya está impecable, no lo incluyas.
+3. En cada sugerencia:
+   - Mantén el "productId" y "productName" EXACTOS del JSON recibido.
+   - "improvedDescription": Redacción sensorial/comercial elegante en español, estrictamente entre 20 y 45 palabras, fiel a ese producto específico (NUNCA menciones velas/cera si el producto no es una vela).
+   - "suggestedAttributes": 3 atributos claros y útiles acordes al producto (si ya tenía buenos atributos, consérvalos o mejóralos).
+   - "suggestedDiscountLabel": Solo si "hasDiscountWithoutLabel" es true, sugiere una etiqueta corta (ej. "Edición Especial", "Oferta"); si no aplica, usa null.
+   - "issues": Lista corta de problemas detectados (ej. ["Sin descripción", "Faltan atributos"]).
+   - "severity": "high" (sin descripción o >55 palabras), "medium" (mejorable o faltan atributos), "low" (pulido ligero).
+4. "score": Puntaje editorial global actual del catálogo (0 a 100) antes de aplicar las mejoras.
+
+Responde ÚNICAMENTE un JSON válido con esta estructura exacta:
+{
+  "score": 76,
+  "summary": "Resumen editorial breve en español (1-2 frases) sobre el estado del catálogo",
+  "suggestions": [
+    {
+      "productId": "id-exacto",
+      "productName": "Nombre exacto",
+      "severity": "high",
+      "issues": ["Descripción vacía", "Sin atributos destacados"],
+      "reason": "Explicación breve de la mejora",
+      "improvedDescription": "Texto pulido de 20 a 45 palabras...",
+      "suggestedAttributes": ["Atributo 1", "Atributo 2", "Atributo 3"],
+      "suggestedDiscountLabel": null
+    }
+  ]
+}`;
     } else {
       return NextResponse.json({ error: 'Tarea de IA no reconocida' }, { status: 400 });
     }
@@ -170,12 +351,21 @@ Responde ÚNICAMENTE un JSON con esta estructura exacta:
             model,
             messages: [
               { role: 'system', content: systemPrompt },
-              { role: 'user', content: userPrompt },
+              resolvedImage
+                ? {
+                    role: 'user',
+                    content: [
+                      { type: 'text', text: userPrompt },
+                      { type: 'image_url', image_url: { url: resolvedImage.dataUrl } },
+                    ],
+                  }
+                : { role: 'user', content: userPrompt },
             ],
             response_format: { type: 'json_object' },
+            max_tokens: maxTokens,
             temperature: 0.7,
           }),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(35000),
         });
       } catch (fetchErr: any) {
         if (fetchErr.name === 'TimeoutError' || fetchErr.message?.includes('aborted')) {
@@ -209,15 +399,28 @@ Responde ÚNICAMENTE un JSON con esta estructura exacta:
             contents: [
               {
                 role: 'user',
-                parts: [{ text: `${systemPrompt}\n\n${userPrompt}\n\nIMPORTANTE: Responde ÚNICAMENTE un JSON válido.` }],
+                parts: [
+                  { text: `${systemPrompt}\n\n${userPrompt}\n\nIMPORTANTE: Responde ÚNICAMENTE un JSON válido.` },
+                  ...(resolvedImage
+                    ? [
+                        {
+                          inline_data: {
+                            mime_type: resolvedImage.mimeType,
+                            data: resolvedImage.base64Data,
+                          },
+                        },
+                      ]
+                    : []),
+                ],
               },
             ],
             generationConfig: {
               responseMimeType: 'application/json',
               temperature: 0.7,
+              maxOutputTokens: maxTokens,
             },
           }),
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(35000),
         });
       };
 
@@ -301,11 +504,28 @@ Responde ÚNICAMENTE un JSON con esta estructura exacta:
           },
           body: JSON.stringify({
             model,
-            max_tokens: 1024,
+            max_tokens: maxTokens,
             system: `${systemPrompt}\n\nIMPORTANTE: Responde ÚNICAMENTE un JSON válido sin explicaciones adicionales ni bloques de código markdown.`,
-            messages: [{ role: 'user', content: userPrompt }],
+            messages: [
+              resolvedImage
+                ? {
+                    role: 'user',
+                    content: [
+                      {
+                        type: 'image',
+                        source: {
+                          type: 'base64',
+                          media_type: resolvedImage.mimeType,
+                          data: resolvedImage.base64Data,
+                        },
+                      },
+                      { type: 'text', text: userPrompt },
+                    ],
+                  }
+                : { role: 'user', content: userPrompt },
+            ],
           }),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(35000),
         });
       } catch (fetchErr: any) {
         if (fetchErr.name === 'TimeoutError' || fetchErr.message?.includes('aborted')) {
@@ -350,6 +570,77 @@ Responde ÚNICAMENTE un JSON con esta estructura exacta:
         ...descResult,
         suggestedFragrances: attrs,
         suggestedAttributes: attrs,
+      };
+    }
+
+    if (task === 'analyze_product_image') {
+      const imgResult = parsedResult as any;
+      const attrs = Array.isArray(imgResult.suggestedAttributes)
+        ? imgResult.suggestedAttributes.filter((a: any) => typeof a === 'string' && a.trim())
+        : [];
+      const colors = Array.isArray(imgResult.suggestedColors)
+        ? imgResult.suggestedColors
+            .filter(
+              (c: any) =>
+                c &&
+                typeof c.name === 'string' &&
+                c.name.trim() &&
+                typeof c.hex === 'string' &&
+                /^#[0-9A-Fa-f]{6}$/.test(c.hex.trim())
+            )
+            .map((c: any) => ({ name: c.name.trim(), hex: c.hex.trim().toUpperCase() }))
+        : [];
+      parsedResult = {
+        name: typeof imgResult.name === 'string' ? imgResult.name.trim() : '',
+        description: typeof imgResult.description === 'string' ? imgResult.description.trim() : '',
+        material: typeof imgResult.material === 'string' ? imgResult.material.trim() : '',
+        suggestedAttributes: attrs,
+        suggestedColors: colors,
+      };
+    }
+
+    if (task === 'catalog_audit') {
+      const auditResult = parsedResult as any;
+      const validIds = new Set((payload?.products || []).map((p: any) => String(p.id)));
+      const productMap = new Map<string, any>(
+        (payload?.products || []).map((p: any) => [String(p.id), p])
+      );
+      const rawSuggestions = Array.isArray(auditResult.suggestions) ? auditResult.suggestions : [];
+      const suggestions = rawSuggestions
+        .filter((s: any) => s && validIds.has(String(s.productId)))
+        .map((s: any) => {
+          const orig = productMap.get(String(s.productId));
+          return {
+            productId: String(s.productId),
+            productName: orig?.name || String(s.productName || ''),
+            originalDescription: orig?.description || '',
+            originalAttributes: Array.isArray(orig?.fragrances) ? orig.fragrances : [],
+            severity: ['high', 'medium', 'low'].includes(s.severity) ? s.severity : 'medium',
+            issues: Array.isArray(s.issues)
+              ? s.issues.filter((i: any) => typeof i === 'string' && i.trim())
+              : [],
+            reason: typeof s.reason === 'string' ? s.reason.trim() : '',
+            improvedDescription:
+              typeof s.improvedDescription === 'string' ? s.improvedDescription.trim() : '',
+            suggestedAttributes: Array.isArray(s.suggestedAttributes)
+              ? s.suggestedAttributes.filter((a: any) => typeof a === 'string' && a.trim())
+              : [],
+            suggestedDiscountLabel:
+              typeof s.suggestedDiscountLabel === 'string' && s.suggestedDiscountLabel.trim()
+                ? s.suggestedDiscountLabel.trim()
+                : null,
+          };
+        })
+        .filter((s: any) => s.improvedDescription || s.suggestedAttributes.length > 0 || s.suggestedDiscountLabel);
+
+      const rawScore = Number(auditResult.score);
+      parsedResult = {
+        score: Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 80,
+        summary:
+          typeof auditResult.summary === 'string' && auditResult.summary.trim()
+            ? auditResult.summary.trim()
+            : 'Auditoría editorial completada.',
+        suggestions,
       };
     }
 

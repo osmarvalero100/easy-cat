@@ -24,6 +24,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  ClipboardCheck,
 } from 'lucide-react';
 import { SEASONAL_PRESETS } from '../../data/seasonalThemes';
 import { normalizeProductGroups, getGroupedProducts } from '../../lib/catalogGroups';
@@ -33,6 +34,7 @@ interface ProductListEditorProps {
   onChange: (products: Product[]) => void;
   onUpdateCatalog?: (catalog: Catalog) => void;
   onOpenAIExtract?: () => void;
+  onOpenAIAudit?: () => void;
   onSave?: () => void;
   hasUnsavedChanges?: boolean;
   isSaving?: boolean;
@@ -43,6 +45,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
   onChange,
   onUpdateCatalog,
   onOpenAIExtract,
+  onOpenAIAudit,
   onSave,
   hasUnsavedChanges = false,
   isSaving = false,
@@ -463,7 +466,19 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenAIAudit && catalog.products.length > 0 && (
+            <button
+              type="button"
+              onClick={onOpenAIAudit}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer"
+              title="Auditar descripciones y atributos de todo el catálogo con IA"
+            >
+              <ClipboardCheck className="w-3.5 h-3.5 text-amber-700" />
+              <span>Auditar con IA</span>
+            </button>
+          )}
+
           {onOpenAIExtract && (
             <button
               type="button"
@@ -1182,6 +1197,7 @@ export const ProductListEditor: React.FC<ProductListEditorProps> = ({
         groups={currentGroups}
         defaultGroupId={modalDefaultGroupId}
         allProducts={catalog.products}
+        brandName={catalog.brandName}
       />
 
       {/* Quick Discount Modal for Group or Catalog */}

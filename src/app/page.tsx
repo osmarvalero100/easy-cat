@@ -13,7 +13,7 @@ import { ShareUrlModal } from '../components/shared/ShareUrlModal';
 import { CatalogManagerModal } from '../components/shared/CatalogManagerModal';
 import { ProjectSettingsModal } from '../components/shared/ProjectSettingsModal';
 import { AISettingsModal } from '../components/shared/AISettingsModal';
-import { AIAssistantModal } from '../components/ai/AIAssistantModal';
+import { AIAssistantModal, CatalogAuditSuggestion } from '../components/ai/AIAssistantModal';
 import { ProjectsDashboardView } from '../components/projects/ProjectsDashboardView';
 import { SlidersHorizontal, Eye, Loader2, Clock, AlertTriangle, X, Save } from 'lucide-react';
 
@@ -45,7 +45,7 @@ export default function EasyCatMainPage() {
   const [isProjectSettingsNew, setIsProjectSettingsNew] = useState<boolean>(false);
   const [isAISettingsOpen, setIsAISettingsOpen] = useState<boolean>(false);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
-  const [aiAssistantTab, setAiAssistantTab] = useState<'intro' | 'extract' | 'cover'>('cover');
+  const [aiAssistantTab, setAiAssistantTab] = useState<'intro' | 'extract' | 'cover' | 'audit'>('cover');
 
   // Mobile tab state in Studio
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
@@ -265,6 +265,36 @@ export default function EasyCatMainPage() {
         ...prev,
         products: [...prev.products, ...newProducts],
       };
+      saveCatalogToStorage(updated);
+      return updated;
+    });
+    setHasUnsavedChanges(true);
+    setLastModifiedTime(Date.now());
+  };
+
+  const handleApplyCatalogAudit = (suggestions: CatalogAuditSuggestion[]) => {
+    if (!Array.isArray(suggestions) || suggestions.length === 0) return;
+    const suggestionMap = new Map(suggestions.map((s) => [s.productId, s]));
+
+    setCatalog((prev) => {
+      const updatedProducts = prev.products.map((prod) => {
+        const s = suggestionMap.get(prod.id);
+        if (!s) return prod;
+        return {
+          ...prod,
+          description: s.improvedDescription || prod.description,
+          fragrances:
+            s.suggestedAttributes && s.suggestedAttributes.length > 0
+              ? s.suggestedAttributes
+              : prod.fragrances,
+          discountLabel:
+            s.suggestedDiscountLabel && !prod.discountLabel
+              ? s.suggestedDiscountLabel
+              : prod.discountLabel,
+        };
+      });
+
+      const updated = { ...prev, products: updatedProducts };
       saveCatalogToStorage(updated);
       return updated;
     });
@@ -544,6 +574,10 @@ export default function EasyCatMainPage() {
                     setAiAssistantTab('extract');
                     setIsAIAssistantOpen(true);
                   }}
+                  onOpenAIAudit={() => {
+                    setAiAssistantTab('audit');
+                    setIsAIAssistantOpen(true);
+                  }}
                   onOpenAICover={() => {
                     setAiAssistantTab('cover');
                     setIsAIAssistantOpen(true);
@@ -637,10 +671,12 @@ export default function EasyCatMainPage() {
         onClose={() => setIsAIAssistantOpen(false)}
         brandName={currentProject?.name || catalog.brandName}
         seasonTag={catalog.seasonTag}
+        products={catalog.products}
         initialTab={aiAssistantTab}
         onApplyIntroText={handleApplyIntroText}
         onAddExtractedProducts={handleAddExtractedProducts}
         onApplyCoverImage={handleApplyCoverImage}
+        onApplyCatalogAudit={handleApplyCatalogAudit}
         onOpenAISettings={() => {
           setIsAIAssistantOpen(false);
           setIsAISettingsOpen(true);

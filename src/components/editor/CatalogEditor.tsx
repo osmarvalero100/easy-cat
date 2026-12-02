@@ -12,6 +12,7 @@ interface CatalogEditorProps {
   onChange: (updatedCatalog: Catalog) => void;
   onOpenAIIntro?: () => void;
   onOpenAIExtract?: () => void;
+  onOpenAIAudit?: () => void;
   onOpenAICover?: () => void;
   onSave?: () => void;
   hasUnsavedChanges?: boolean;
@@ -23,6 +24,7 @@ export const CatalogEditor: React.FC<CatalogEditorProps> = ({
   onChange,
   onOpenAIIntro,
   onOpenAIExtract,
+  onOpenAIAudit,
   onOpenAICover,
   onSave,
   hasUnsavedChanges = false,
@@ -107,6 +109,7 @@ export const CatalogEditor: React.FC<CatalogEditorProps> = ({
             onChange={handleProductsChange}
             onUpdateCatalog={onChange}
             onOpenAIExtract={onOpenAIExtract}
+            onOpenAIAudit={onOpenAIAudit}
             onSave={onSave}
             hasUnsavedChanges={hasUnsavedChanges}
             isSaving={isSaving}
