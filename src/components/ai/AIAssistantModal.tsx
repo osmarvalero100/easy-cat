@@ -19,9 +19,7 @@ interface AIAssistantModalProps {
   onClose: () => void;
   brandName: string;
   seasonTag?: string;
-  currentProduct?: Product | null;
-  initialTab?: 'product' | 'intro' | 'extract' | 'cover';
-  onApplyDescription?: (desc: string, fragrances?: string[]) => void;
+  initialTab?: 'intro' | 'extract' | 'cover';
   onApplyIntroText?: (intro: string) => void;
   onAddExtractedProducts?: (products: Partial<Product>[]) => void;
   onApplyCoverImage?: (imageUrl: string) => void;
@@ -33,23 +31,18 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   onClose,
   brandName,
   seasonTag,
-  currentProduct,
-  initialTab = 'product',
-  onApplyDescription,
+  initialTab = 'cover',
   onApplyIntroText,
   onAddExtractedProducts,
   onApplyCoverImage,
   onOpenAISettings,
 }) => {
-  const [activeTab, setActiveTab] = useState<'product' | 'intro' | 'extract' | 'cover'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'intro' | 'extract' | 'cover'>(initialTab);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeAIConfig, setActiveAIConfig] = useState<{ provider: string; modelName?: string } | null>(null);
 
   // Form states
-  const [productName, setProductName] = useState(currentProduct?.name || '');
-  const [fragranceNotes, setFragranceNotes] = useState(currentProduct?.fragrances?.join(', ') || '');
-  const [waxMaterial, setWaxMaterial] = useState(currentProduct?.waxType || '');
   const [coverIdea, setCoverIdea] = useState('');
   const [isCoverImageLoading, setIsCoverImageLoading] = useState(true);
   const [coverImageError, setCoverImageError] = useState(false);
@@ -59,9 +52,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       if (initialTab) {
         setActiveTab(initialTab);
       }
-      setProductName(currentProduct?.name || '');
-      setFragranceNotes(currentProduct?.fragrances?.join(', ') || '');
-      setWaxMaterial(currentProduct?.waxType || '');
       setErrorMsg(null);
       setGeneratedResult(null);
       setIsCoverImageLoading(true);
@@ -80,7 +70,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         })
         .catch(() => {});
     }
-  }, [isOpen, initialTab, currentProduct]);
+  }, [isOpen, initialTab]);
 
   const [introPhilosophy, setIntroPhilosophy] = useState('');
   const [rawTextExtract, setRawTextExtract] = useState('');
@@ -97,19 +87,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setIsCoverImageLoading(true);
     setCoverImageError(false);
 
-    let task = 'product_description';
+    let task = 'cover_image';
     let payload: any = {};
 
-    if (activeTab === 'product') {
-      task = 'product_description';
-      payload = {
-        name: productName || currentProduct?.name || 'Producto Artesanal',
-        fragrances: fragranceNotes ? fragranceNotes.split(',').map((s) => s.trim()) : currentProduct?.fragrances,
-        waxType: waxMaterial || currentProduct?.waxType || undefined,
-        material: waxMaterial || currentProduct?.waxType || undefined,
-        brandName,
-      };
-    } else if (activeTab === 'intro') {
+    if (activeTab === 'intro') {
       task = 'intro_text';
       payload = {
         brandName,
@@ -174,12 +155,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   const handleApply = () => {
     if (!generatedResult) return;
 
-    if (activeTab === 'product' && onApplyDescription) {
-      onApplyDescription(
-        generatedResult.description,
-        generatedResult.suggestedFragrances
-      );
-    } else if (activeTab === 'intro' && onApplyIntroText) {
+    if (activeTab === 'intro' && onApplyIntroText) {
       onApplyIntroText(generatedResult.introText);
     } else if (activeTab === 'extract' && onAddExtractedProducts) {
       if (Array.isArray(generatedResult.products)) {
@@ -205,7 +181,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             <div>
               <h2 className="text-base sm:text-lg font-bold font-serif">Asistente Editorial con IA</h2>
               <p className="text-xs text-stone-300 mt-0.5">
-                Redacta descripciones sensoriales, textos de portada o extrae productos
+                Genera portadas editoriales, manifiestos o extrae productos
               </p>
             </div>
           </div>
@@ -262,20 +238,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             }`}
           >
             Foto de Portada ✨
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('product');
-              setGeneratedResult(null);
-            }}
-            className={`pb-3 text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap relative ${
-              activeTab === 'product'
-                ? 'text-amber-900 border-b-2 border-amber-900'
-                : 'text-stone-400 hover:text-stone-700'
-            }`}
-          >
-            Descripción Sensorial
           </button>
           <button
             type="button"
@@ -388,49 +350,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             </div>
           )}
 
-          {activeTab === 'product' && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Nombre del Producto
-                </label>
-                <input
-                  type="text"
-                  value={productName}
-                  onChange={(e) => setProductName(e.target.value)}
-                  placeholder="Ej. Saco Navideño Jacquard / Taza Cerámica / Vela Botánica"
-                  className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Detalles, notas o características clave
-                </label>
-                <input
-                  type="text"
-                  value={fragranceNotes}
-                  onChange={(e) => setFragranceNotes(e.target.value)}
-                  placeholder="Ej. Lana tejida en jacquard, estampado nórdico de renos / o Canela en rama, vainilla..."
-                  className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Material o Composición (Opcional)
-                </label>
-                <input
-                  type="text"
-                  value={waxMaterial}
-                  onChange={(e) => setWaxMaterial(e.target.value)}
-                  placeholder="Ej. 100% Lana virgen / Cera vegetal / Cerámica gres / Lino..."
-                  className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-900/30"
-                />
-              </div>
-            </div>
-          )}
-
           {activeTab === 'intro' && (
             <div className="space-y-3">
               <div>
@@ -484,8 +403,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                   <span>
                     {activeTab === 'cover'
                       ? 'Generar Foto de Portada con IA'
-                      : activeTab === 'product'
-                      ? 'Generar Descripción Sensorial'
                       : activeTab === 'intro'
                       ? 'Redactar Manifiesto Editorial'
                       : 'Estructurar y Extraer Productos'}
@@ -611,23 +528,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                       <span>Confirmar y Aplicar Portada</span>
                     </button>
                   </div>
-                </div>
-              )}
-
-              {activeTab === 'product' && (
-                <div className="space-y-2 text-xs">
-                  <p className="font-serif italic text-stone-800 text-sm leading-relaxed">
-                    "{generatedResult.description}"
-                  </p>
-                  {generatedResult.suggestedFragrances && (
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {generatedResult.suggestedFragrances.map((f: string, i: number) => (
-                        <span key={i} className="px-2 py-0.5 bg-amber-100 text-amber-900 rounded-md text-[10px] font-medium">
-                          {f}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
 

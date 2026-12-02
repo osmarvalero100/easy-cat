@@ -45,7 +45,7 @@ export default function EasyCatMainPage() {
   const [isProjectSettingsNew, setIsProjectSettingsNew] = useState<boolean>(false);
   const [isAISettingsOpen, setIsAISettingsOpen] = useState<boolean>(false);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
-  const [aiAssistantTab, setAiAssistantTab] = useState<'product' | 'intro' | 'extract' | 'cover'>('cover');
+  const [aiAssistantTab, setAiAssistantTab] = useState<'intro' | 'extract' | 'cover'>('cover');
 
   // Mobile tab state in Studio
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
@@ -272,24 +272,6 @@ export default function EasyCatMainPage() {
     setLastModifiedTime(Date.now());
   };
 
-  const handleApplyDescription = (desc: string, fragrances?: string[]) => {
-    setCatalog((prev) => {
-      if (prev.products.length === 0) return prev;
-      const updatedProducts = [...prev.products];
-      updatedProducts[0] = {
-        ...updatedProducts[0],
-        description: desc,
-        fragrances:
-          fragrances && fragrances.length > 0 ? fragrances : updatedProducts[0].fragrances,
-      };
-      const updated = { ...prev, products: updatedProducts };
-      saveCatalogToStorage(updated);
-      return updated;
-    });
-    setHasUnsavedChanges(true);
-    setLastModifiedTime(Date.now());
-  };
-
   const handleSaveToDb = async () => {
     if (!currentUser || isSaving) return;
     setIsSaving(true);
@@ -470,7 +452,7 @@ export default function EasyCatMainPage() {
             }}
             onOpenProjectsDashboard={() => setCurrentView('dashboard')}
             onOpenAIAssistant={() => {
-              setAiAssistantTab('product');
+              setAiAssistantTab('cover');
               setIsAIAssistantOpen(true);
             }}
             onOpenAISettings={() => setIsAISettingsOpen(true)}
@@ -658,7 +640,6 @@ export default function EasyCatMainPage() {
         initialTab={aiAssistantTab}
         onApplyIntroText={handleApplyIntroText}
         onAddExtractedProducts={handleAddExtractedProducts}
-        onApplyDescription={handleApplyDescription}
         onApplyCoverImage={handleApplyCoverImage}
         onOpenAISettings={() => {
           setIsAIAssistantOpen(false);
