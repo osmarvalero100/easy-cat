@@ -17,7 +17,8 @@ interface GenerateRequest {
     | 'suggest_palette'
     | 'cover_image'
     | 'analyze_product_image'
-    | 'catalog_audit';
+    | 'catalog_audit'
+    | 'social_kit';
   payload: any;
   provider?: string;
   model?: string;
@@ -323,6 +324,53 @@ Responde ÚNICAMENTE un JSON válido con esta estructura exacta:
       "suggestedDiscountLabel": null
     }
   ]
+}`;
+    } else if (task === 'social_kit') {
+      const toneMap: Record<string, string> = {
+        cercano: 'Cercano, cálido y artesanal (como recomendándole a un cliente fiel por chat)',
+        lujo: 'Editorial, sofisticado y minimalista (estilo revista de diseño / marca de autor)',
+        promocional: 'Comercial, directo y con sentido de oportunidad (resaltando ofertas y disponibilidad)',
+        festivo: 'Alegre, emotivo y de temporada (ideal para regalos y ocasiones especiales)',
+      };
+      const selectedTone = toneMap[payload?.tone] || toneMap.cercano;
+      const featuredProducts = Array.isArray(payload?.featuredProducts)
+        ? payload.featuredProducts.slice(0, 8)
+        : [];
+      const shareUrl = payload?.shareUrl || '';
+      const currency = payload?.currencySymbol || '$';
+
+      systemPrompt =
+        'Eres un estratega de social media y copywriter conversacional experto en ventas por WhatsApp e Instagram para marcas y emprendimientos en Latinoamérica. Redactas mensajes naturales, persuasivos, con formato limpio y listos para copiar y enviar.';
+      userPrompt = `Genera un Kit de Difusión para promocionar este catálogo interactivo:
+Marca: ${payload?.brandName || 'Nuestra Marca'}
+Título del catálogo: ${payload?.title || 'Catálogo Actual'}
+Subtítulo: ${payload?.subtitle || ''}
+Colección / Temporada: ${payload?.seasonTag || ''}
+Enlace público del catálogo: ${shareUrl || '(enlace del catálogo)'}
+Tono deseado: ${selectedTone}
+Notas de entrega / envíos: ${payload?.deliveryNotes || 'No especificado'}
+Instagram: ${payload?.instagramHandle || 'No especificado'}
+Productos destacados (muestra): ${JSON.stringify(
+        featuredProducts.map((p: any) => ({
+          name: p.name,
+          price: `${currency}${Number(p.price || 0).toLocaleString()}`,
+          discountLabel: p.discountLabel || null,
+          isSeasonalSpecial: Boolean(p.isSeasonalSpecial),
+        }))
+      )}
+
+REGLAS CRÍTICAS:
+1. "whatsappBroadcast": Mensaje para enviar a clientes o listas de difusión por WhatsApp (60 a 110 palabras). Usa *negritas* estilo WhatsApp (*texto*), viñetas con emojis sutiles mencionando 2 o 3 productos destacados reales (si los hay) con su precio, menciona brevemente envíos/pedidos si aplica, e incluye el enlace exacto "${shareUrl}" al final con un llamado a la acción claro.
+2. "whatsappStatusShort": Texto muy breve (15 a 30 palabras) ideal para Estados de WhatsApp o Historias de Instagram anunciando la colección e invitando a abrir el catálogo.
+3. "instagramCaption": Copy para post o reel de Instagram/TikTok (50 a 90 palabras) con gancho inicial en la primera línea, cuerpo evocador fiel al rubro real de los productos y llamado a la acción (ej. "Pide el catálogo por DM o en el link de la bio"). No inventes categorías de productos que no existan en la muestra.
+4. "hashtags": Arreglo de 5 a 8 hashtags relevantes en español (sin espacios, empezando con #) acordes a la marca y sus productos reales.
+
+Responde ÚNICAMENTE un JSON válido con esta estructura exacta:
+{
+  "whatsappBroadcast": "Mensaje listo para WhatsApp...",
+  "whatsappStatusShort": "Texto corto para estados/stories...",
+  "instagramCaption": "Caption para Instagram/TikTok...",
+  "hashtags": ["#Marca", "#Coleccion", "#Regalos"]
 }`;
     } else {
       return NextResponse.json({ error: 'Tarea de IA no reconocida' }, { status: 400 });
@@ -641,6 +689,23 @@ Responde ÚNICAMENTE un JSON válido con esta estructura exacta:
             ? auditResult.summary.trim()
             : 'Auditoría editorial completada.',
         suggestions,
+      };
+    }
+
+    if (task === 'social_kit') {
+      const kit = parsedResult as any;
+      parsedResult = {
+        whatsappBroadcast:
+          typeof kit.whatsappBroadcast === 'string' ? kit.whatsappBroadcast.trim() : '',
+        whatsappStatusShort:
+          typeof kit.whatsappStatusShort === 'string' ? kit.whatsappStatusShort.trim() : '',
+        instagramCaption:
+          typeof kit.instagramCaption === 'string' ? kit.instagramCaption.trim() : '',
+        hashtags: Array.isArray(kit.hashtags)
+          ? kit.hashtags
+              .filter((h: any) => typeof h === 'string' && h.trim())
+              .map((h: string) => (h.trim().startsWith('#') ? h.trim() : `#${h.trim().replace(/\s+/g, '')}`))
+          : [],
       };
     }
 

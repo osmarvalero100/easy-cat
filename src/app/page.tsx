@@ -45,7 +45,7 @@ export default function EasyCatMainPage() {
   const [isProjectSettingsNew, setIsProjectSettingsNew] = useState<boolean>(false);
   const [isAISettingsOpen, setIsAISettingsOpen] = useState<boolean>(false);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
-  const [aiAssistantTab, setAiAssistantTab] = useState<'intro' | 'extract' | 'cover' | 'audit'>('cover');
+  const [aiAssistantTab, setAiAssistantTab] = useState<'intro' | 'extract' | 'cover' | 'audit' | 'social'>('cover');
 
   // Mobile tab state in Studio
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
@@ -617,6 +617,10 @@ export default function EasyCatMainPage() {
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
         catalog={catalog}
+        onOpenAISettings={() => {
+          setIsShareModalOpen(false);
+          setIsAISettingsOpen(true);
+        }}
       />
 
       <CatalogManagerModal
@@ -671,6 +675,12 @@ export default function EasyCatMainPage() {
         onClose={() => setIsAIAssistantOpen(false)}
         brandName={currentProject?.name || catalog.brandName}
         seasonTag={catalog.seasonTag}
+        catalogSlug={catalog.slug}
+        catalogTitle={catalog.title}
+        catalogSubtitle={catalog.subtitle}
+        currencySymbol={catalog.theme?.currencySymbol}
+        deliveryNotes={catalog.contact?.deliveryNotes}
+        instagramHandle={catalog.contact?.instagram}
         products={catalog.products}
         initialTab={aiAssistantTab}
         onApplyIntroText={handleApplyIntroText}

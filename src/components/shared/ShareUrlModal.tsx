@@ -1,22 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Catalog } from '../../types/catalog';
+import { SocialKitPanel } from '../ai/SocialKitPanel';
 import { Share2, Copy, Check, ExternalLink, MessageCircle, X, Globe, Sparkles } from 'lucide-react';
 
 interface ShareUrlModalProps {
   isOpen: boolean;
   onClose: () => void;
   catalog: Catalog;
+  onOpenAISettings?: () => void;
 }
 
 export const ShareUrlModal: React.FC<ShareUrlModalProps> = ({
   isOpen,
   onClose,
   catalog,
+  onOpenAISettings,
 }) => {
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
+  const [activeTab, setActiveTab] = useState<'link' | 'social'>('link');
 
   useEffect(() => {
     setMounted(true);
@@ -54,7 +58,9 @@ export const ShareUrlModal: React.FC<ShareUrlModalProps> = ({
       }}
     >
       <div
-        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl p-7 sm:p-9 pt-8 sm:pt-9 border border-stone-200 animate-in fade-in zoom-in-95 duration-200 z-[10000] my-auto"
+        className={`relative w-full ${
+          activeTab === 'social' ? 'max-w-2xl' : 'max-w-lg'
+        } bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-stone-200 animate-in fade-in zoom-in-95 duration-200 z-[10000] my-auto max-h-[88vh] overflow-y-auto transition-all`}
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -82,8 +88,37 @@ export const ShareUrlModal: React.FC<ShareUrlModalProps> = ({
           </div>
         </div>
 
-        {/* URL Box */}
-        <div className="space-y-3">
+        {/* Modal Tabs */}
+        <div className="flex border-b border-stone-200 mb-5 gap-6">
+          <button
+            type="button"
+            onClick={() => setActiveTab('link')}
+            className={`pb-2.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              activeTab === 'link'
+                ? 'text-stone-900 border-b-2 border-stone-900'
+                : 'text-stone-400 hover:text-stone-700'
+            }`}
+          >
+            Enlace & WhatsApp
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('social')}
+            className={`pb-2.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'social'
+                ? 'text-amber-900 border-b-2 border-amber-900'
+                : 'text-stone-400 hover:text-stone-700'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+            <span>Kit de Difusión IA</span>
+          </button>
+        </div>
+
+        {activeTab === 'link' ? (
+          <>
+            {/* URL Box */}
+            <div className="space-y-3">
           <label className="block text-xs font-semibold text-stone-700">
             URL Limpia para Clientes
           </label>
@@ -143,12 +178,27 @@ export const ShareUrlModal: React.FC<ShareUrlModalProps> = ({
           </div>
         </div>
 
-        <div className="mt-5 pt-3 border-t border-stone-200 text-[11px] text-stone-500 flex items-start gap-2">
-          <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-          <span>
-            Los clientes abren el enlace directamente en su celular o laptop sin instalar nada, exploran tus productos con medidas exactas y fotos HD, y te envían el pedido por WhatsApp con un solo botón.
-          </span>
-        </div>
+            <div className="mt-5 pt-3 border-t border-stone-200 text-[11px] text-stone-500 flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+              <span>
+                Los clientes abren el enlace directamente en su celular o laptop sin instalar nada, exploran tus productos con medidas exactas y fotos HD, y te envían el pedido por WhatsApp con un solo botón.
+              </span>
+            </div>
+          </>
+        ) : (
+          <SocialKitPanel
+            brandName={catalog.brandName}
+            title={catalog.title}
+            subtitle={catalog.subtitle}
+            seasonTag={catalog.seasonTag}
+            shareUrl={shareUrl}
+            currencySymbol={catalog.theme?.currencySymbol}
+            deliveryNotes={catalog.contact?.deliveryNotes}
+            instagramHandle={catalog.contact?.instagram}
+            products={catalog.products}
+            onOpenAISettings={onOpenAISettings}
+          />
+        )}
       </div>
     </div>,
     document.body

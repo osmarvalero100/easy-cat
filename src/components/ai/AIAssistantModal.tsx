@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Product } from '@/types/catalog';
+import { SocialKitPanel } from './SocialKitPanel';
 import {
   X,
   Sparkles,
@@ -30,8 +31,14 @@ interface AIAssistantModalProps {
   onClose: () => void;
   brandName: string;
   seasonTag?: string;
+  catalogSlug?: string;
+  catalogTitle?: string;
+  catalogSubtitle?: string;
+  currencySymbol?: string;
+  deliveryNotes?: string;
+  instagramHandle?: string;
   products?: Product[];
-  initialTab?: 'intro' | 'extract' | 'cover' | 'audit';
+  initialTab?: 'intro' | 'extract' | 'cover' | 'audit' | 'social';
   onApplyIntroText?: (intro: string) => void;
   onAddExtractedProducts?: (products: Partial<Product>[]) => void;
   onApplyCoverImage?: (imageUrl: string) => void;
@@ -44,6 +51,12 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   onClose,
   brandName,
   seasonTag,
+  catalogSlug,
+  catalogTitle,
+  catalogSubtitle,
+  currencySymbol,
+  deliveryNotes,
+  instagramHandle,
   products = [],
   initialTab = 'cover',
   onApplyIntroText,
@@ -52,7 +65,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   onApplyCatalogAudit,
   onOpenAISettings,
 }) => {
-  const [activeTab, setActiveTab] = useState<'intro' | 'extract' | 'cover' | 'audit'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'intro' | 'extract' | 'cover' | 'audit' | 'social'>(initialTab);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeAIConfig, setActiveAIConfig] = useState<{ provider: string; modelName?: string } | null>(null);
@@ -367,6 +380,21 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               </span>
             )}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('social');
+              setGeneratedResult(null);
+              setErrorMsg(null);
+            }}
+            className={`pb-3 text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap relative ${
+              activeTab === 'social'
+                ? 'text-amber-900 border-b-2 border-amber-900'
+                : 'text-stone-400 hover:text-stone-700'
+            }`}
+          >
+            Kit de Difusión
+          </button>
         </div>
 
         {/* Body */}
@@ -539,38 +567,59 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             </div>
           )}
 
+          {activeTab === 'social' && (
+            <SocialKitPanel
+              brandName={brandName}
+              title={catalogTitle}
+              subtitle={catalogSubtitle}
+              seasonTag={seasonTag}
+              shareUrl={
+                typeof window !== 'undefined'
+                  ? `${window.location.origin}/c/${catalogSlug || 'catalogo'}`
+                  : `/c/${catalogSlug || 'catalogo'}`
+              }
+              currencySymbol={currencySymbol}
+              deliveryNotes={deliveryNotes}
+              instagramHandle={instagramHandle}
+              products={products}
+              onOpenAISettings={onOpenAISettings}
+            />
+          )}
+
           {/* Generate Button */}
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={handleGenerate}
-              disabled={isLoading || (activeTab === 'audit' && auditStats.total === 0)}
-              className="w-full py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center space-x-2 disabled:opacity-50"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
-                  <span>{activeTab === 'audit' ? 'Auditando catálogo con IA...' : 'Generando con IA...'}</span>
-                </>
-              ) : (
-                <>
-                  <Wand2 className="w-4 h-4 text-amber-400" />
-                  <span>
-                    {activeTab === 'cover'
-                      ? 'Generar Foto de Portada con IA'
-                      : activeTab === 'intro'
-                      ? 'Redactar Manifiesto Editorial'
-                      : activeTab === 'audit'
-                      ? 'Auditar y Pulir Catálogo con IA'
-                      : 'Estructurar y Extraer Productos'}
-                  </span>
-                </>
-              )}
-            </button>
-          </div>
+          {activeTab !== 'social' && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleGenerate}
+                disabled={isLoading || (activeTab === 'audit' && auditStats.total === 0)}
+                className="w-full py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center space-x-2 disabled:opacity-50"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                    <span>{activeTab === 'audit' ? 'Auditando catálogo con IA...' : 'Generando con IA...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="w-4 h-4 text-amber-400" />
+                    <span>
+                      {activeTab === 'cover'
+                        ? 'Generar Foto de Portada con IA'
+                        : activeTab === 'intro'
+                        ? 'Redactar Manifiesto Editorial'
+                        : activeTab === 'audit'
+                        ? 'Auditar y Pulir Catálogo con IA'
+                        : 'Estructurar y Extraer Productos'}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
 
           {/* Generated Result Display */}
-          {generatedResult && (
+          {activeTab !== 'social' && generatedResult && (
             <div className="p-4 bg-amber-50/60 border border-amber-200/90 rounded-2xl space-y-3 animate-in fade-in">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
